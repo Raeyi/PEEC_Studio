@@ -1,7 +1,38 @@
 # compact_em 模块重打包请求日志（REPACK/compact_em）
 
 > 本文件为长期滚动日志：每次重打包请求一轮，最新一轮在最上面。每轮固定三段：**问题清单 → 交付要求 → 回执**（E2E 结果 / 偏差 / 收口状态），回执写回即该轮关闭。
-> 关联活契约：`DATA_LAYOUT.md`（v1.6）/ `MODULE_MANIFEST_SPEC.md`；包内模块当前版本：**v1.4.3（2026-11-13 交付，API 7，2026-11-13 集成，revisionId docs16-contract-fix-20261113，releaseBatch 2026-11-13）**。
+> 关联活契约：`DATA_LAYOUT.md`（v1.6）/ `MODULE_MANIFEST_SPEC.md`；包内模块当前版本：**v3.0.0（2026-11-19 交付，API 8，2026-11-19 集成，docs_1.9 契约，无 delivery-acceptance / 无案例）**。
+
+## 第 4 轮（2026-11-19，compact_em 3.0.0 集成，docs_1.9 契约，E2E 待案例）
+
+状态：**已集成（模块替换 + 配置对齐完成），E2E 待 vendor 补案例** —— v3.0.0（2026-11-19 交付，API 8，docs_1.9 契约）取代 v1.4.3（API 7）。本轮是 docs_1.9 契约回归的首个 compact_em 发版：errorContract 升 qs-json-stderr、consumed 直指上游 Result/、共享材料库 + mapping 替代 matdb.json、argsTemplate 用 {artifact:...} token。vendor 包 Compact_EM_Delivery_20261119_3.0.0_api8_candidate（**无 delivery-acceptance.json、无算例**——SHA256 验收与 E2E 均待补）。
+
+**交付接收（vendor 包 Compact_EM_Delivery_20261119_3.0.0_api8_candidate/compact_em）**：模块 7 件换入（无 SHA256 清单，尺寸记录如下；libiomp5md.dll 1,614,184 B 与 1.4.3 相同）。
+
+| 文件 | 尺寸（B） |
+| --- | --- |
+| PEEC_Model_Extractor.exe | 9,765,888 |
+| PEEC_Solver.exe | 16,995,328 |
+| PEEC_Post_Processing.exe | 919,552 |
+| module.manifest.json | 11,864 |
+| README.md | 8,664 |
+| ERROR_CODES.md | 10,088 |
+| libiomp5md.dll | 1,614,184 |
+
+**契约变化（API 8 / docs_1.9）**：
+- **errorContract 升 qs-json-stderr**（extract/solve/post 三 stage 均声明 + traceLog Result/logs/compact_em/<stage>-{trace_id}.jsonl）：失败时 stderr 输出一行全字段结构化 JSON（code/severity/message_dev/message_user_zh/user_action/module/trace_id/file_refs/recoverable），QS_TRACE_ID 由平台会话注入、模块原样回填。替代旧 none（归一 QS-TL-MOD-EXEC）。
+- **consumed 直指上游 Result/（不再 publisher 落位 Model/）**：gds2geo/mesh.em → Result/gds2geo/em_msh/model_em.msh、gds2geo/mapping.em → Result/gds2geo/em_geo/model_em_mapping.json、user/materials → mdbms/materials.json（共享库 schemaVersion 恰 2）。经 argsTemplate 的 {artifact:<ref>} token 由平台解析为实际路径（平台 ModuleRegistry rebind 已支持该 token）。
+- **argsTemplate 增** --input-format platform-1.9 / --mesh {artifact:gds2geo/mesh.em} / --materials {artifact:user/materials} / --mapping {artifact:gds2geo/mapping.em}（三 stage 一致）。
+- **材料契约换**：不再消费 matdb.json（schemaVersion 3），改读共享库 materials.json（schemaVersion 2）+ 每网格 mapping.json（schemaVersion 2）——与 gds2geo 1.4.0 对齐。
+- produced 不变（model.peec / S_parameter.csv / Y_parameter.csv / Z_parameter.csv），无 publishTo（docs_1.9 废弃）。
+- ERROR_CODES.md 改平台"错误码登记"体（退出码×条件×处理×QS 码×用户动作×可恢复），QS 码登记齐全（QS-COMM-* / QS-PEEC-*），未私自发明新码段。
+
+**平台侧集成（2026-11-19，分支 feature/thermo-electro-coupled-pipeline-20261117）**：
+- 模块目录替换（7 件，与 vendor 一致）；task_layer/config/modules.json _comment 更新 3.0.0/apiVersion 8（仅注释，路由不变——provider/stage/searchDirs 与 1.4.3 一致）。
+- task_layer/config/pipelines.json：**em.mesh 阶段砍 publishes**（mesh.em 不再落位 Model/model_em.msh——compact_em 经 {artifact:gds2geo/mesh.em} 直读 Result/gds2geo/em_msh/，平台不 copy）；_comment 更新 3.0.0 条目。peec_basic 链 geo_em→em.mesh→model_extract→solver→post 零改动。
+- templates/Setting/set_em.json 已是 schemaVersion 2（1.4.3 集成时升级），3.0.0 消费同一 schemaVersion 2，无需改。
+- task_layer.exe 未重建（1,124,143 B 不变——本轮无 C++/调度改动，{artifact:...} token 平台已支持）。
+- **待补**：① vendor 补 delivery-acceptance.json（SHA256 清单）；② vendor 补算例（E2E 回归）；③ 本轮 E2E 未跑（无案例），红线数值一致性待有案例后补测。本轮暂不收口，待案例到位。
 
 ## 第 3 轮（2026-11-13，compact_em 1.4.3 集成，已收口）
 

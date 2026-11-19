@@ -1,94 +1,75 @@
-# Compact_EM 1.4.3 模块使用说明
+# Compact EM（FreeSpace PEC）
 
-软件版本1.4.3，API7，manifest格式版本1；本次交付重切标识release1（2026-11-13）。模型PEECFS02/version2，数据布局peec-data/v1 revision1.6。模块提供extract→solve→post三个阶段。
+模块 `compact_em` · 软件 3.0.0 · API 8 · 平台数据布局 1.9
 
-## 安装与运行依赖
-
-将模块ZIP完整解压，保留compact_em目录中的7个文件：三个EXE、libiomp5md.dll、module.manifest.json、README.md、ERROR_CODES.md。DLL须与PEEC_Solver.exe同目录，程序与已经验收的1.4.3候选逐字节一致。
-
-运行环境为Windows x64；libiomp5md.dll还需要系统UCRT和x64 VC运行库提供的VCRUNTIME140.dll。无需安装Visual Studio或Intel oneAPI SDK。缺少加载依赖时进程可能无法进入main，不会产生模块QS错误。请在部署时检查依赖齐全。
-
-内部数值库为Intel oneMKL2025.0.0（静态链接），线程运行库为Intel OpenMP libiomp5md.dll（ProductVersion5.0，FileVersion20250910）。本批按用户明确要求保留该DLL；不宣称为全静态/零依赖模块。案例、技术文档、源码及验证工件不装入模块目录。
-
-## 适用范围
-
-均匀真空中的无损表面PEC金属，可选水平无限PEC参考地（默认关闭）。不提供材料损耗、分层介质、线激励、体或高阶物理。MATDB导体电导率/厚度仅作元数据校验，不进入PEC矩阵。开启PEC地要求所有金属三角形位于平面上方并满足逐片间隙比≥1e-3。
+本模块使用 FreeSpace 表面 PEEC 实现，计算真空中的理想导体多端口频域响应。`extract` 从 EM 网格、材料和端口输入生成模型，`solve` 输出复数 S/Y/Z 参数，`post` 按设置输出导体表面源量和空间采样场。
 
 ## 输入
 
-所有路径相对显式--data-root指定的案例目录，模块安装目录只读使用。
+| 文件 | 位置与约束 |
+| --- | --- |
+| EM 主网格 | `Result/gds2geo/em_msh/model_em.msh`，直读上游 `gds2geo/mesh.em`。要求 ASCII Gmsh MSH 4.1、一阶三角面和有效的 `$GDS2GEOUnits.dim`（每网格长度单位对应的米数）。Point1 和 Line2 是几何记录，网格中的体实体、体单元和曲线赋材超出当前模块的计算范围。 |
+| 共享材料库 | 平台部署根的 `mdbms/materials.json`，`schemaVersion` 为整数 `2`。平台通过 `--materials` 提供实际只读路径，本地包外案例可用算例根的 `mdbms/materials.json`。 |
+| 网格材料映射 | 上游生成的 `model_em_mapping.json`，`schemaVersion` 为整数 `2`。候选 manifest 使用 `Result/gds2geo/em_geo/model_em_mapping.json`，集成时以同一网格对应的实际上游 produced 路由为准。若上游映射落在 `Result/gds2geo/em_msh/model_em_mapping.json`，由 `--mapping` 明确传入。 |
+| 源定义 | `Model/source_em.json`，包含 `meshFile`、`meshSha256` 和 `ports`。`meshFile` 填文件名 `model_em.msh`，`meshSha256` 绑定上游主网格的原始字节。 |
+| 求解设置 | `Setting/set_em.json`，平台模板使用 `schemaVersion: 2`。`DIM`（每米对应的网格长度单位数）必须与主网格单位的倒数相符，例如 `dim = 1e-6` 米时填 `1000000`。求解使用 `Solver_SET: 0`。 |
+| 空间场采样网格 | 可选用户件 `Model/Space_Mesh.msh`。有独立 `$GDS2GEOUnits` 时按该单位读取，否则沿用主模型单位。 |
 
-- Model/model_em.msh：Gmsh MSH2.2或4.1（ASCII/二进制）。Tri3作为导体；CAD Point1/Line2仅作几何元数据。坐标换算为SI米：x_m=x_mesh/DIM。
-- Model/matdb.json：schemaVersion3，Tri3物理标签须对应surface C材料；nextId为大于全部材料id的整数。
-- Model/source_em.json：meshFile=model_em.msh，meshSha256为该原始网格的64位十六进制SHA256，ports为非空有序数组。端子使用正Gmsh triangle tag，端点顺序定义V0-V1；direction为单位向量元数据，impedanceOhm为正有限值。支持每侧多个三角形及negative:{groundPlane:true}。不接受nextId/nextID。
-- Setting/set_em.json：平铺JSON，schemaVersion=2。设置及源定义仅接受这两个标准文件名和位置。
+模块按 Gmsh 实体的 `(dimension, id)` 匹配 mapping，再按 `materialId` 到共享库查找材料。每个参与求解的一阶三角面须有对应 Surface 分配。材料 ID 按整数解析，映射 `thickness` 用网格单位换算为米。表面 PEC 求解中，电导率和厚度作为来源信息，`mapping.entities[].type` 不参与求解。材料属性中的 `model.type` 仍用于校验属性结构。对于参与背景计算的相对介电常数和相对磁导率，只支持常量 1。
 
-旧Setting/set.txt、Setting/set.json、root SET_EM.json/set.txt/set.json，以及Model或root中的port.json/port_em.json均拒绝；新旧并存也拒绝，不回退。请按新结构迁移，完整错误码见[ERROR_CODES.md](ERROR_CODES.md)。仍必须提供上述网格与材料文件。
+`ports` 使用原始 Gmsh 三角形标签。每个端口用 `positive` 和 `negative` 指定两端，端点使用 `triangleIds` 数组或 `groundPlane: true`。`impedanceOhm` 必须为有限正值。另可使用简单二元 `triangleIds: [a, b]` 形式指定单三角双方。端点顺序决定极性。网格再生成后，按新网格更新端口的面片编号和 SHA-256。
 
-## 设置字段
+平台设置 schema 2 中，`GROUND_PLANE_ENABLED: 1` 启用无限水平 PEC 参考地及其镜像计算，`GROUND_PLANE_Z_METERS` 指定 SI 米位置。频率范围由 `FS` 和 `FE` 指定，单位是 Hz。按点数扫频使用 `N_FP`。后处理使用设置中的 `POST_FREQ_INDEX` 和 `POST_PORT` 选择实际采样频点及激励端口，二者从 1 计数，`POST_FREQ_INDEX: -1` 选择最后一点。
 
-schemaVersion、DIM、FS、FE必填；DIM为正整数，FS/FE为正整数Hz（允许精确数字字符串），FS≤FE。计数扫频提供N_FP；0≤PRECISION≤1时按N_FP计数，PRECISION>1时按Hz步长。Swap_Log=1使用对数扫频，N_FP为含端点总数、PRECISION必须为0。
+## 命令行
 
-其他公开字段：SAVE_SP；Solver_SET（标准流程仅0=频域）；POST_PROCESSING；POST_FREQ_INDEX（1起，-1为最后点）；POST_PORT（1起）；POST_PLOT_J/QE/VE/M/QM/VM；POST_FIELD；POST_FIELD_ER（自由空间为1）；GROUND_PLANE_ENABLED（默认0）；GROUND_PLANE_Z_METERS（启用地面时必填，单位SI米，不再除DIM）。
-
-SAVE_BIN、SAVE_TXT出现即拒绝（零也拒绝）；Taylor、MNA_WEIGHT、SOLVER_MEMORY_MB、SOLVER_THREADS仍拒绝；未知可选键忽略。设置格式或默认配置的变化需要平台同步其模板。本模块不携带默认设置文件。
-
-## 三阶段调用
-
-案例另见compact_em_cases_20261113_1.4.3_release1.zip，解压后使用compact_em_cases_20261113/R2_PEC_Standard。将它复制到安装树外新的可写位置后调用：
+从已经生成网格及映射的算例启动。在同一 `dataRoot` 内按顺序调用 `extract`、`solve`、`post`，每一步成功后再运行下一步。平台为同一次运行的三个进程设置同一个 `QS_TRACE_ID`。以下 PowerShell 示例从模块安装目录运行，`$library` 指向算例内的共享材料库夹具，平台集成时替换成部署根的共享库。
 
 ```powershell
-$module = 'C:\PEEC\modules\compact_em'
-$case = 'D:\PEEC_Runs\R2_PEC_Standard_1_4_3'
-& (Join-Path $module 'PEEC_Model_Extractor.exe') --data-root $case
-& (Join-Path $module 'PEEC_Solver.exe') --data-root $case
-& (Join-Path $module 'PEEC_Post_Processing.exe') --data-root $case
+$case = (Resolve-Path 'E:\cases\compact-em').Path
+$library = Join-Path $case 'mdbms\materials.json'
+$env:QS_TRACE_ID = 'qs-20261119-0931-demo'
+
+& .\PEEC_Model_Extractor.exe --data-root $case --input-format platform-1.9 --materials $library --export model
+if ($LASTEXITCODE -ne 0) { throw 'extract failed' }
+& .\PEEC_Solver.exe --data-root $case --input-format platform-1.9 --export csv
+if ($LASTEXITCODE -ne 0) { throw 'solve failed' }
+& .\PEEC_Post_Processing.exe --data-root $case --input-format platform-1.9 --export post
+if ($LASTEXITCODE -ne 0) { throw 'post failed' }
 ```
 
-同一dataRoot的阶段串行调用。三个计算入口均必须提供--data-root，不搜索EXE旁Data/Input。
+| 参数 | 阶段 | 用法 |
+| --- | --- | --- |
+| `--data-root <目录>` | 全部 | 必填，指向存在的算例根。输入路径参数中的相对路径按此目录解析。 |
+| `--input-format platform-1.9` | 全部 | 平台调用使用此输入协议。 |
+| `--materials <文件>` | 全部 | 指向共享材料库。提取后，求解和后处理可沿用提取记录。当平台重复传入该参数时使用同一路径。 |
+| `--mesh <文件>`、`--mapping <文件>` | 全部 | 绑定上游主网格和映射路由。算例可沿用本页所列路径。平台按实际产物传入，求解和后处理可沿用提取记录。 |
+| `--ports <文件>`、`--settings <文件>` | 全部 | 分别明确指定本算例的 `Model/source_em.json`、`Setting/set_em.json`，省略时使用相同位置。 |
+| `--runtime-dir <目录>` | 全部 | 诊断日志目录，须位于算例的 `Result/logs/compact_em/` 或其子目录。 |
+| `--export model`、`--export csv`、`--export post` | 对应阶段 | 声明各阶段输出组。 |
+| `--accuracy strict\|fast` | solve | 默认 `strict`。`fast` 跳过完整模型矩阵载荷的校验或部分数值复核，仍核对模型结构和输入绑定。 |
+| `--workers <正整数>`、`--mkl-threads <正整数>` | solve | 可选，指定频率求解 worker 和 oneMKL 线程上限。 |
+| `--self-test` | post | 独立运行内置后处理自测，供检查程序可启动。 |
+| `--pause` | 全部 | 本地交互调试时在退出前等待。平台批处理省略。 |
 
-| 程序 | 参数 |
-|---|---|
-| PEEC_Model_Extractor.exe | --data-root <case>；--runtime-dir <dir>；--export model（省略等价；native为历史兼容值）；--pause |
-| PEEC_Solver.exe | --data-root <case>；--runtime-dir <dir>；--export csv；--accuracy strict\|fast（默认strict）；--workers N；--mkl-threads N；--pause |
-| PEEC_Post_Processing.exe | --data-root <case>；--runtime-dir <dir>；--export post；--self-test；--pause |
+平台按 `module.manifest.json` 将 `user/materials` 与 `gds2geo/mapping.em` 的解析路径分别传入 `--materials`、`--mapping`。`platform-1.9` 使用逐件路由，整目录选择 `--model-dir` 属开发输入模式。升级旧算例时重新准备上游网格与材料映射，并绑定平台共享材料库及源文件，再从 `extract` 开始。`Model/` 用于源文件、可选采样网格等用户输入。上游生成件留在各自 `Result/` 路径，平台移除相关 `publishTo` 和 `publishes`。
 
---runtime-dir省略时为Result/logs/compact_em，显式指定须位于该目录或其子目录，相对路径以dataRoot解析。N为正整数；workers和mkl-threads都是上限，实际按CPU、内存、频点和MKL限制裁剪。保留原Intel OpenMP线程后端和频点间并行，没有改用sequential MKL。
+## 结果与重跑
 
-fast减少残差复核/精度回退，仅用于频域。--help、--s-columns、--post-freq-index、--post-port、--source-plots、--field-plots、--format、--parts不属于本版公开CLI；后处理选择在set_em.json中配置。
+| 阶段 | 主要结果 |
+| --- | --- |
+| extract | `Result/compact_em/extract/model.peec`，容器 PEECFS05/version 5。新材料协议的模型由本批三个程序配套处理。 |
+| solve | `Result/compact_em/solve/` 内的 `S_parameter.csv`、`Y_parameter.csv`、`Z_parameter.csv`，为带频率的 RI 复数列。S 参数的公开 ref 为 `compact_em/sp.csv`。 |
+| post | `Result/compact_em/post/Source.msh` 和 `Field.msh`，按设置生成。Gmsh 视图以 `_real`、`_imag`、`_mag` 区分分量。 |
 
-## 输出、日志和退出码
+输入网格、材料库、映射、源和设置均为只读。模块记录输入实际路径与 SHA-256。更换一项输入或重新生成网格后，先重新提取，再求解和后处理。模块内部保持规范化端口、设置和材料指派，并以原始上游路径核对网格与材料数据。
 
-- extract：Result/compact_em/extract/model.peec、model_state.json、阶段回执及端口映射；SAVE_SP=1时生成SPICE网表。不生成bin/txt松散矩阵。
-- solve：Result/compact_em/solve/S_parameter.csv、Y_parameter.csv、Z_parameter.csv、Solver_Diagnostics.csv与后处理源快照。
-- post：按配置生成Result/compact_em/post/Source.msh和Field.msh；全部关闭时写post_status.json。可选空间场采样网格为Model/Space_Mesh.msh，不在提取指纹中，可单独更换后重跑post。
+同一算例的三个阶段共用 `.locks/compact_em.run.lock`。活跃锁导致后续阶段返回 `QS-COMM-MODULE-BUSY`，等待现有进程退出后重试。模块以本阶段输入与结果保存自用状态，平台调度以退出码与 manifest 为准。`stage_receipt.json` 用于排查及记录文件指纹。
 
-Source.msh全部源量开启时含14个_real/_imag/_mag视图；Field.msh含E/H的6个视图。只导出设置选定的一个频点及一个激励端口，越界明确报错。源图和场图文件列于回执，不自动注册宿主UI路由。
+退出码 `0` 表示成功，其余表示失败。失败会在 stderr 生成 `qs-json-stderr` 诊断，`module` 为 `compact_em`，平台传入的会话追踪号原样回填。退出条件、恢复方式和 QS 码见 [ERROR_CODES.md](ERROR_CODES.md)。Windows 安装可保持只读，运行时写入算例目录。三个 EXE 使用同一批次。候选包随附 Solver 所需的 Intel OpenMP 运行库 `libiomp5md.dll`，应与 EXE 同目录。正式接入前需确认平台接受该依赖。
 
-| 程序 | 退出码 |
-|---|---|
-| extract | 0成功；1诊断失败；2未知非标准异常 |
-| solve | 0成功；1失败 |
-| post | 0成功；1运行/平台参数失败；2UsageError（未知选项或缺data-root参数值） |
+## 本地自测与平台联调
 
-失败stderr输出9字段UTF8 JSON（code/severity/message_dev/message_user_zh/user_action/module/trace_id/file_refs/recoverable），详情见ERROR_CODES.md。同次调用trace一致；合法日志目录已知时追加jsonl，日志失败只warning，不覆盖主错。各阶段stage_receipt.json为可选v1自证，写失败不改变计算退出码；必需内部完整性状态仍严格校验。模块不读写Result/tasks。
+使用包外案例，先核对 `Model/`、`Setting/`、`Result/gds2geo/` 和材料库路径，再按命令行一节运行全部阶段。预期三个程序退出 `0`，生成模型和 S/Y/Z，后处理输出按案例约定启用。使用单独的案例副本把 mapping 的 `schemaVersion` 改为 `1`，预期提取非零退出，输出 `QS-PEEC-FMT-JSON_SCHEMA_VIOLATION` 与关联文件。结果核对值以案例说明为准。
 
-旧名、缺文件或缺显式dataRoot在业务Result及阶段marker修改前拒绝，诊断日志可以追加。OOM保留完整应急JSON。设置整体按字节、网格、材料或源定义变化后应重新extract/solve；损坏的新包不回退到历史松散结果。
-
-## 本地自测与验收
-
-```powershell
-.\PEEC_Post_Processing.exe --self-test
-```
-
-不读取用户输入，预期退出0并报告20个命名视图。完整案例按上文三阶段执行；R2案例预期S/Y/Z各100数据行、实际频点1.09–10GHz，POST_FIELD=0时不要求Field.msh。
-
-本版正式定版复用已验收1.4.3候选的三个EXE，保留原Intel OpenMP DLL；没有修改已验证程序。回归与docs1.6核对记录随本地冻结归档保留。平台GDS/task_layer/UI全流仍须联调。
-
-## schema2迁移与同根互斥
-
-旧受限FreeSpace设置错误沿用了schema1；当前accept为2..2。现有受支持案例只改schemaVersion为2，随后重新提取/求解；其他数值字段、单位和采样定义保持。已知不支持的物理/输出字段必须人工核对，迁移工具不会静默删除；JSON合法的未知可选键忽略但仍纳入全文指纹。accuracy/workers/mklThreads只允许通过CLI。设置schema及迁移工具在模块ZIP外的technical目录提供；平台模板需同步改成schema2。
-
-extract/solve/post共同持有.locks/compact_em.run.lock的独占Windows字节锁。忙碌返回QS-COMM-MODULE-BUSY（exit1）且不改业务结果或marker；锁文件保留、陈旧文件可复用，正常/异常进程退出释放OS锁。不要删除运行中的锁文件。
-
-求解器不再生成Touchstone文件，包括native私有目录中的sNp。历史结果不自动清理。DLL与标准文件名策略保留。本版已正式定版为当前Compact_EM发行，固定入口及CURRENT以本次1.4.3记录为准。
+平台联调使用附件 `docs_1.9.zip` 内 `module.manifest.schema.json`，并校验上下游 ref、路径、材料库注入和 `QS_TRACE_ID` 透传。候选的 mapping 路由与宿主查找方式须对照真实 gds2geo 1.4.0 产物及 task_layer 配置核验。

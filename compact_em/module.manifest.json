@@ -1,9 +1,9 @@
 {
   "manifestVersion": 1,
   "id": "compact_em",
-  "name": "Compact_EM",
-  "version": "1.4.3",
-  "apiVersion": 7,
+  "name": "Compact_EM (FreeSpace PEC)",
+  "version": "3.0.0",
+  "apiVersion": 8,
   "cli": {
     "executables": [
       "PEEC_Model_Extractor.exe",
@@ -22,18 +22,25 @@
         "--runtime-dir",
         "{runtimeDir}",
         "--export",
-        "model"
+        "model",
+        "--input-format",
+        "platform-1.9",
+        "--mesh",
+        "{artifact:gds2geo/mesh.em}",
+        "--materials",
+        "{artifact:user/materials}",
+        "--mapping",
+        "{artifact:gds2geo/mapping.em}"
       ],
-      "allowedArgs": [
-        "--export"
-      ],
+      "allowedArgs": [],
       "exitCodes": {
         "0": "ok",
         "1": "failure",
         "2": "unhandled_exception"
       },
       "errorContract": {
-        "type": "qs-json-stderr"
+        "type": "qs-json-stderr",
+        "traceLog": "Result/logs/compact_em/extract-{trace_id}.jsonl"
       },
       "consumesInternal": [],
       "producesInternal": [
@@ -49,10 +56,17 @@
         "--runtime-dir",
         "{runtimeDir}",
         "--export",
-        "csv"
+        "csv",
+        "--input-format",
+        "platform-1.9",
+        "--mesh",
+        "{artifact:gds2geo/mesh.em}",
+        "--materials",
+        "{artifact:user/materials}",
+        "--mapping",
+        "{artifact:gds2geo/mapping.em}"
       ],
       "allowedArgs": [
-        "--export",
         "--accuracy",
         "--workers",
         "--mkl-threads"
@@ -62,7 +76,8 @@
         "1": "failure"
       },
       "errorContract": {
-        "type": "qs-json-stderr"
+        "type": "qs-json-stderr",
+        "traceLog": "Result/logs/compact_em/solve-{trace_id}.jsonl"
       },
       "consumesInternal": [
         "compact_em/extract.model"
@@ -82,18 +97,25 @@
         "--runtime-dir",
         "{runtimeDir}",
         "--export",
-        "post"
+        "post",
+        "--input-format",
+        "platform-1.9",
+        "--mesh",
+        "{artifact:gds2geo/mesh.em}",
+        "--materials",
+        "{artifact:user/materials}",
+        "--mapping",
+        "{artifact:gds2geo/mapping.em}"
       ],
-      "allowedArgs": [
-        "--export"
-      ],
+      "allowedArgs": [],
       "exitCodes": {
         "0": "ok",
         "1": "failure",
         "2": "invalid_cli"
       },
       "errorContract": {
-        "type": "qs-json-stderr"
+        "type": "qs-json-stderr",
+        "traceLog": "Result/logs/compact_em/post-{trace_id}.jsonl"
       },
       "consumesInternal": [
         "compact_em/extract.model",
@@ -107,7 +129,7 @@
       {
         "ref": "compact_em/model.peec",
         "path": "Result/compact_em/extract/model.peec",
-        "schemaVersion": "2"
+        "schemaVersion": "5"
       },
       {
         "ref": "compact_em/sp.csv",
@@ -128,7 +150,7 @@
     "consumed": [
       {
         "ref": "gds2geo/mesh.em",
-        "path": "Model/model_em.msh",
+        "path": "Result/gds2geo/em_msh/model_em.msh",
         "accept": {
           "extensions": [
             ".msh"
@@ -136,12 +158,12 @@
         }
       },
       {
-        "ref": "gds2geo/matdb.model",
-        "path": "Model/matdb.json",
+        "ref": "user/materials",
+        "path": "mdbms/materials.json",
         "accept": {
           "schemaVersion": {
-            "min": 3,
-            "max": 3
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -154,6 +176,16 @@
             "meshSha256",
             "ports"
           ]
+        }
+      },
+      {
+        "ref": "gds2geo/mapping.em",
+        "path": "Result/gds2geo/em_geo/model_em_mapping.json",
+        "accept": {
+          "schemaVersion": {
+            "min": 2,
+            "max": 2
+          }
         }
       },
       {
@@ -171,25 +203,48 @@
   "dependsOn": {
     "artifacts": [
       "gds2geo/mesh.em",
-      "gds2geo/matdb.model",
+      "user/materials",
       "em/source.def",
+      "gds2geo/mapping.em",
       "user/solver.set"
+    ],
+    "modules": [
+      "gds2geo"
     ]
   },
   "capabilities": {
+    "inputFormats": [
+      "platform-1.9"
+    ],
+    "inputPaths": "Manifest artifact routes supply mesh, mapping and shared materials directly. Source and settings are case inputs. Stages share extraction path and SHA-256 bindings.",
+    "materialPhysics": "Lossless PEC surface triangles in vacuum. Conductivity and thickness are validated provenance. Mapping type is informational.",
     "dataLayout": "peec-data/v1",
-    "dataLayoutRevision": "1.6",
-    "physics": "Lossless surface PEC in vacuum, optional infinite horizontal PEC ground",
+    "dataLayoutRevision": "1.9",
+    "physics": "Lossless surface PEC in vacuum; optional ideal ground reference, with independently selectable infinite horizontal PEC images",
     "publicExports": [
-      "FreeSpace PEECFS02 model.peec",
+      "FreeSpace PEECFS05 v5 model.peec",
       "S/Y/Z CSV"
     ],
     "postFileExports": "Configured source/field files are listed in the stage receipt; no automatic host artifact/UI routes are declared for them.",
     "stageReceipts": "v1, best effort; integrity state remains mandatory",
     "modelFormat": {
-      "magic": "PEECFS02",
-      "version": 2,
-      "binaryCompatibleWithCompact": false
+      "magic": "PEECFS05",
+      "version": 5,
+      "binaryCompatibleWithCompact": false,
+      "readCompatibleFormats": [
+        {
+          "magic": "PEECFS04",
+          "version": 4
+        },
+        {
+          "magic": "PEECFS02",
+          "version": 2
+        },
+        {
+          "magic": "PEECFS03",
+          "version": 3
+        }
+      ]
     },
     "breakingChanges": [
       {
@@ -219,14 +274,16 @@
         "version": "1.4.3",
         "revisionId": "docs16-contract-fix-20261113",
         "note": "API7/B4: public flat settings use schema2 only; schema1 no longer incorrectly describes the FreeSpace field set. Unknown optional keys are ignored; known unsupported physics/output/CLI keys reject. Private modular format remains schema1. All three stages acquire .locks/compact_em.run.lock before business writes; busy returns QS-COMM-MODULE-BUSY/exit1; stale files are reusable and OS locks release on termination. Implicit Touchstone writes are removed. DLL and canonical input-name policies remain unchanged."
+      },
+      {
+        "version": "3.0.0",
+        "note": "API8: read declared GDS2GEO Result artifacts and the shared materials library directly. Both material documents require schema 2. The new material path writes PEECFS05/v5; install all three stages together and re-extract existing cases."
       }
     ],
     "publicInputNames": {
       "settings": "Setting/set_em.json",
       "source": "Model/source_em.json",
-      "requiresExplicitDataRoot": true,
-      "legacyNames": "reject",
-      "legacyNameError": "QS-FMT-INPUT-LEGACY_NAME_REJECTED"
+      "requiresExplicitDataRoot": true
     },
     "runLock": {
       "path": ".locks/compact_em.run.lock",
@@ -234,11 +291,43 @@
       "scope": "all stages sharing dataRoot/provider",
       "staleFiles": "reused via OS byte lock"
     },
+    "surfaceTerminals": {
+      "nodes": "explicit zero-charge nodes after real PEC triangles and junction lines",
+      "sharedSets": "identical sets reuse one terminal node",
+      "singletons": "explicit",
+      "domain": "frequency",
+      "portConnections": "virtual terminal to virtual terminal, or enabled PEC ground -1"
+    },
+    "groundReference": {
+      "setting": "GROUND_PLANE_ENABLED",
+      "imageSetting": "GROUND_PLANE_IMAGE_ENABLED",
+      "publicSettingsSchemas": [
+        2,
+        3,
+        4
+      ],
+      "schema2": "legacy images follow reference enabled",
+      "schema3": "enabled reference requires explicit image switch; new example defaults to 0",
+      "referenceOnly": "ideal zero-potential port reference; no P/L or field image correction and no plane half-space constraints"
+    },
+    "sourcePortContract": {
+      "direction": "rejected",
+      "polarity": "positive-minus-negative or ordered triangleIds",
+      "portsFields": [
+        "positive",
+        "negative",
+        "impedanceOhm"
+      ],
+      "legacyPortFields": [
+        "triangleIds",
+        "impedanceOhm"
+      ]
+    },
     "settings": {
       "schemaVersion": 2,
-      "unknownOptionalKeys": "ignored",
-      "internalModularSchemaVersion": 1
-    }
+      "meshLengthUnit": "$GDS2GEOUnits.dim"
+    },
+    "traceIdEnvironment": "QS_TRACE_ID"
   },
-  "releaseBatch": "2026-11-13"
+  "releaseBatch": "2026-11-19"
 }
