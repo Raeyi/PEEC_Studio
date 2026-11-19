@@ -1,6 +1,6 @@
 # Compact EM 错误码登记
 
-模块 `compact_em` · 软件 3.0.0 · API 8 · `qs-json-stderr`
+模块 `compact_em` · 软件 2.0.0 · API 8 · `qs-json-stderr`
 
 ## 读取规则
 

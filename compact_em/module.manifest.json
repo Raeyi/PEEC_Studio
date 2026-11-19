@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "compact_em",
   "name": "Compact_EM (FreeSpace PEC)",
-  "version": "3.0.0",
+  "version": "2.0.0",
   "apiVersion": 8,
   "cli": {
     "executables": [
@@ -213,6 +213,7 @@
     ]
   },
   "capabilities": {
+    "revisionId": "docs1.9-contract-20261119",
     "inputFormats": [
       "platform-1.9"
     ],
@@ -276,7 +277,7 @@
         "note": "API7/B4: public flat settings use schema2 only; schema1 no longer incorrectly describes the FreeSpace field set. Unknown optional keys are ignored; known unsupported physics/output/CLI keys reject. Private modular format remains schema1. All three stages acquire .locks/compact_em.run.lock before business writes; busy returns QS-COMM-MODULE-BUSY/exit1; stale files are reusable and OS locks release on termination. Implicit Touchstone writes are removed. DLL and canonical input-name policies remain unchanged."
       },
       {
-        "version": "3.0.0",
+        "version": "2.0.0",
         "note": "API8: read declared GDS2GEO Result artifacts and the shared materials library directly. Both material documents require schema 2. The new material path writes PEECFS05/v5; install all three stages together and re-extract existing cases."
       }
     ],

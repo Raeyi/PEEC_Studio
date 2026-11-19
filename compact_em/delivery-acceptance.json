@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "moduleId": "compact_em",
+  "version": "2.0.0",
+  "apiVersion": 8,
+  "revisionId": "docs1.9-contract-20261119",
+  "releaseBatch": "2026-11-19",
+  "files": [
+    {
+      "path": "ERROR_CODES.md",
+      "sha256": "5d49e4bdd7daa1f4879de7d056b3c7a7b741c6beb5eb8e190357204ab2084678",
+      "bytes": 10088
+    },
+    {
+      "path": "PEEC_Model_Extractor.exe",
+      "sha256": "955a26c4f0ed8ec14ea6b89e24206362428e2612865401447708f373ba37135e",
+      "bytes": 9765888
+    },
+    {
+      "path": "PEEC_Post_Processing.exe",
+      "sha256": "66295ab80e113f588826c581756862bfd0cf91cabb5bf64d48a4f3a2bab7685e",
+      "bytes": 919552
+    },
+    {
+      "path": "PEEC_Solver.exe",
+      "sha256": "98c32660ec300940bcc7119ae0875cf5baf78936fc5943da294243cdd8b84a9f",
+      "bytes": 16995328
+    },
+    {
+      "path": "README.md",
+      "sha256": "32e425ced73cdadbb91f99f7c5466e7c52f3a6e9bc45a2f1395f37f6e79712c6",
+      "bytes": 8664
+    },
+    {
+      "path": "libiomp5md.dll",
+      "sha256": "eb14cf741b10a6ca176acded284bff7b069e421f49927e28fef9685c6f62abf3",
+      "bytes": 1614184
+    },
+    {
+      "path": "module.manifest.json",
+      "sha256": "1832ac99c1120854f4f2fdf9872c7862fb1323a1bc6b6c6210498587b0922318",
+      "bytes": 11911
+    }
+  ]
+}

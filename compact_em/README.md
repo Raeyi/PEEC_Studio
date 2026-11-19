@@ -1,6 +1,6 @@
 # Compact EM（FreeSpace PEC）
 
-模块 `compact_em` · 软件 3.0.0 · API 8 · 平台数据布局 1.9
+模块 `compact_em` · 软件 2.0.0 · API 8 · 平台数据布局 1.9
 
 本模块使用 FreeSpace 表面 PEEC 实现，计算真空中的理想导体多端口频域响应。`extract` 从 EM 网格、材料和端口输入生成模型，`solve` 输出复数 S/Y/Z 参数，`post` 按设置输出导体表面源量和空间采样场。
 
