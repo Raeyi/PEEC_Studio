@@ -47,3 +47,5 @@ dev/cases/compact_em/HEATER_PEC/Result/*
 .dsh-acl-reports/
 __pycache__/
 task_layer/config/*.v1.bak
+# E2E 临时运行目录（offline 回归 scratch，勿入库）
+_e2e_thermal_basic/

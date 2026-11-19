@@ -24,8 +24,9 @@ namespace alps {
 
 // 运行 bundle 基准目录（相对 dataRoot，POSIX 分隔符）：一次 ALPS 运行 = 一个子目录 <run_id>
 inline constexpr const char* const kSimulateBase = "Result/alpsrunner/simulate";
-// ALPS 固定输入网表（manifest consumed: user/alpsrunner.netlist，maintainedBy ui）
-inline constexpr const char* const kNetlistRel = "Model/ThermalNetList.sp";
+// ALPS 输入网表（docs_1.9 直读模式：manifest consumed: thermal/netlist.dc → Result/thermal/extract/，
+// 2026-11-19 起不再经 Model/ 发布件；I7 新鲜度守卫核 Result/ 源）
+inline constexpr const char* const kNetlistRel = "Result/thermal/extract/ThermalNetList.sp";
 // thermal extract 的 binding（新鲜度第三向：netlistSha256）
 inline constexpr const char* const kBindingRel = "Result/thermal/extract/thermal_binding.json";
 // OP0 缺省落位（DATA_LAYOUT v1.7：thermal post 固定读取点）

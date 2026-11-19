@@ -13,7 +13,7 @@
       "id": "simulate",
       "executable": "ALPSRunner.exe",
       "argsTemplate": [
-        "--input", "{dataRoot}/Model/ThermalNetList.sp",
+        "--input", "{artifact:thermal/netlist.dc}",
         "--output-dir", "{dataRoot}/Result/alpsrunner/simulate",
         "--config", "{dataRoot}/Setting/ALPSRunner.json",
         "--runtime-dir", "{runtimeDir}",
@@ -38,9 +38,8 @@
     "produced": [],
     "consumed": [
       {
-        "ref": "user/alpsrunner.netlist",
-        "path": "Model/ThermalNetList.sp",
-        "maintainedBy": ["ui"],
+        "ref": "thermal/netlist.dc",
+        "path": "Result/thermal/extract/ThermalNetList.sp",
         "accept": {"extensions": [".sp"]}
       },
       {
@@ -60,7 +59,7 @@
   "dependsOn": {
     "modules": [],
     "artifacts": [
-      "user/alpsrunner.netlist",
+      "thermal/netlist.dc",
       "user/alpsrunner.config",
       "user/alpsrunner.key"
     ],

@@ -26,8 +26,8 @@ v1.7 · 2026-11-12 · 适用：所有计算层模块与 UI、task_layer。路径
 ├── Model\            【输入与共享资产】跨任务持久
 │   ├── model.gds             [UI]       版图（UI 选取放入，固定名）
 │   ├── model_info.csv          [UI]       工艺（固定名；gds2geo 仅接受 CSV（r2 manifest nativeTechnologyFormats 含 xtf，但平台 profile = csv））
-│   ├── <主网格>.msh           [publisher]  EM 主网格正式件（Model 下 *.msh 恰好一份）（源：gds2geo em_msh 阶段，平台 publisher 落位，V1.2 r2 起）
-│   ├── matdb.json            [publisher]  材料库正式件（源：gds2geo em_msh 阶段，V1.2 r2 起）
+│   ├── <主网格>.msh           [已废止]    EM 主网格正式件（V1.2 r2 起经 publisher 落位；**compact_em 2.0.0 起不再落位**：经 {artifact:gds2geo/mesh.em} 直读 Result/gds2geo/em_msh/model_em.msh，源：gds2geo em_msh 阶段）
+│   ├── matdb.json            [已废止]    材料库正式件（V1.2 r2 起经 publisher 落位；**gds2geo 1.4.0 起停产 matdb.model，compact_em 2.0.0 直读共享库 mdbms/materials.json**）
 │   ├── source_em.json         [UI]       EM 源定义（compact_em 消费；v1.1 名 port_em.json）
 │   ├── source_thermal.json    [UI]       热源定义（热模块消费；v1.1 名 port_thermal.json；
 │                                             thermal 1.0.6 起 schemaVersion 2，含 thermal 提取对象，§八.1）
@@ -36,7 +36,7 @@ v1.7 · 2026-11-12 · 适用：所有计算层模块与 UI、task_layer。路径
 │                                             2026-11-02 前内嵌于 source_thermal.json）
 │   ├── thermal.op0            [UI 导入]  OP0 工作点（post 输入；**v1.7 起废止**：1.0.6-1.0.8 时代标准位置、v1.5 定形；
 │                                             thermal 1.0.9 起默认 OP0 位置改 Result/thermal/alps\，变更 v1.7 ①）
-│   ├── ThermalNetList.sp      [publisher] extract 发布网表（v1.7 新增；读者：alpsrunner、平台导入校验）
+│   ├── ThermalNetList.sp      [已废止]    extract 发布网表（v1.7 新增；**2026-11-19 起不再落位**：alpsrunner 经 {artifact:thermal/netlist.dc} 直读 Result/thermal/extract/ThermalNetList.sp，读者：alpsrunner、平台导入校验 I7）
 │   └── thinfilm_thermal.json  [UI] 可选  薄膜覆写件（thermal 1.0.9；v1.7 新增，缺位 = 不覆写）
 ├── Setting\          【配置】跨任务持久
 │   ├── set_em.json           [UI]       EM 求解设置（compact_em 消费；v1.3 起生效，2026-11-05）
@@ -93,20 +93,20 @@ v1.7 · 2026-11-12 · 适用：所有计算层模块与 UI、task_layer。路径
 | D4 | 模块诊断日志 → `Result/logs/<providerId>/`；任务编排记录 → `Result/tasks/`（task_layer 所有） |
 | D5 | 锁机制按模块：compact_em / thermal 用 `.locks/` 文件锁（命名 `<providerId>.*.lock`，锁文件存在不代表正在运行，陈旧锁由模块自行处理）；gds2geo V1.1 曾用系统命名互斥量、不创建锁文件（不得与旧版文件锁混用同一算例）；**gds2geo V1.2 r2 的 manifest 与 README 均未声明锁/互斥机制**，并发控制以 vendor 程序自身行为为准，平台不额外做锁仲裁。运行中禁止手工干预 |
 | D6 | 模块阶段自证文件统一命名 `stage_receipt.json`（可选，放各自阶段目录内）；取代历史上的 extract.state / solve.state |
-| D7 | **publisher 机制**：正式件落位（如 `Result/gds2geo/em_msh/model_em.msh` → `Model/model_em.msh`）由 **task_layer 统一执行**。落位声明有两机制：① 模块 manifest `produced[].publishTo` 声明；② 平台侧 `pipelines.json` 阶段条目 `publishes` 声明（`<produced ref> → Model/|Setting/ 落点`，manifest 无 publishTo 时生效——gds2geo V1.2 r2 用机制②，其 manifest 不再携带 publishTo）。模块只负责把阶段产物正确写到 `Result/<providerId>/<stageId>/`，**不自己往 Model//Setting/ 搬文件** |
+| D7 | **publisher 机制（docs_1.9 起废止，保留向后兼容）**：正式件落位（如 `Result/gds2geo/em_msh/model_em.msh` → `Model/model_em.msh`）历史上由 **task_layer 统一执行**，落位声明有两机制：① 模块 manifest `produced[].publishTo`；② 平台侧 `pipelines.json` 阶段条目 `publishes`。**docs_1.9 契约起废止**：下游模块经 argsTemplate 的 `{artifact:<ref>}` token 直读上游 `Result/<providerId>/<stageId>/`，平台不再 copy（compact_em 2.0.0 / alpsrunner 1.1.2 修订 / gds2geo 1.4.0 均已直读）。task_layer publisher 代码保留（向后兼容旧模块），但无模块再声明 publishTo/publishes。模块只负责把阶段产物正确写到 `Result/<providerId>/<stageId>/`，**不自己往 Model//Setting/ 搬文件** |
 
 ## 四、所有权表
 
 | 目录/文件 | 写者 | 读者 |
 |---|---|---|
 | `Model/model.gds`、`model_info.*` | UI | gds2geo |
-| `Model/*.msh`、`matdb.json` | task_layer publisher（源：gds2geo） | compact_em、UI（渲染） |
+| `Model/*.msh`、`matdb.json` | ~~task_layer publisher（源：gds2geo）~~（**publisher 落位废止**：compact_em 2.0.0 经 {artifact:gds2geo/mesh.em} 直读 Result/gds2geo/em_msh/model_em.msh；matdb.model 自 gds2geo 1.4.0 停产） | ~~compact_em~~、UI（渲染，待确认改读 Result/） |
 | `Model/source_em.json` | UI | compact_em（sha 校验） |
 | `Model/source_thermal.json` | UI | 热模块（1.0.1 起消费；meshFile 指向热网格实际落位路径） |
 | `Model/boundary_em.json` | UI | 预留（暂无消费方） |
 | `Model/boundary_thermal.json` | UI | 热模块（边界条件，**必需输入**；格式见 §八.2；thermal 1.0.5 起经 --boundary 传入、SHA 入内部绑定；1.0.1 时代内嵌于 source_thermal.json） |
 | `Model/thermal.op0` | ~~UI~~ | ~~热模块（1.0.6-1.0.8 标准位置）~~（**v1.7 起废止**：默认 OP0 位置改 `Result/thermal/alps/thermal.op0`，变更 v1.7 ①） |
-| `Model/ThermalNetList.sp` | task_layer publisher（源：thermal extract 阶段） | alpsrunner、task_layer（导入新鲜度校验） |
+| `Model/ThermalNetList.sp` | ~~task_layer publisher（源：thermal extract 阶段）~~（**publisher 落位废止，2026-11-19**：alpsrunner 经 {artifact:thermal/netlist.dc} 直读 Result/thermal/extract/ThermalNetList.sp） | ~~alpsrunner、task_layer（导入新鲜度校验）~~（I7 守卫改核 Result/ 源） |
 | `Model/thinfilm_thermal.json` | UI（可选） | 热模块（1.0.9 起） |
 | `Setting/ALPSRunner.json`、`Setting/alpsrunner.key` | 用户 | alpsrunner（缺位 → alps 阶段跳过） |
 | `Result/thermal/alps/` | task_layer（ALPS 结果导入，v1.7） | 热模块（post 读 op0）、task_layer |

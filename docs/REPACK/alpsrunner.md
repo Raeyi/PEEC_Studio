@@ -72,3 +72,29 @@
 
 - `alpsrunner.key` 直接提交入 git = 用户决策（2026-11-12），覆盖 vendor README 的"不要放进源码库"提示（仅限 dev 算例范围）。
 - vendor sha 事实：参考 OP0 `bbd8fb94d7f785ab…`（6,954,809 B）/ 参考网表 `3038e696…` / `run_summary.archive_sha256` `9bbf757e…`（≠ OP0 sha；archive 为 run bundle 归档件）；dev 预置工作点 `fd0f79098ff8d529…`（5,278,434 B）位于 `Result/thermal/alps/thermal.op0`。
+
+## 第 2 轮（2026-11-19，manifest-only 修订，docs_1.9 直读模式）
+
+状态：**manifest-only 修订（EXE 不变、无需重发版）** —— alpsrunner 直读 `Result/thermal/extract/ThermalNetList.sp`（docs_1.9 契约），不再经 `Model/ThermalNetList.sp` 发布件。网表路径本为 `--input` CLI 参数（非写死），故只改 manifest + 平台配置 + I7 守卫，EXE 一个字节不动、vendor 无需重发版（vendor 下次 EXE 真改动时把更新后的 manifest 带进去即可）。与 te 对比：te 输出路径写死必须重发版，alpsrunner 路径是参数故 manifest-only 即可。
+
+### 改动清单（平台侧，2026-11-19）
+
+1. **alpsrunner manifest**（`tools/alpsrunner/module.manifest.json`）：
+   - consumed：`user/alpsrunner.netlist → Model/ThermalNetList.sp`（maintainedBy ui）→ `thermal/netlist.dc → Result/thermal/extract/ThermalNetList.sp`（上游模块件，无 maintainedBy，与 compact_em 2.0.0 同款格式）
+   - argsTemplate：`--input {dataRoot}/Model/ThermalNetList.sp` → `--input {artifact:thermal/netlist.dc}`（平台解析为 Result/ 实际路径）
+   - dependsOn.artifacts：`user/alpsrunner.netlist` → `thermal/netlist.dc`
+2. **pipelines.json**：砍 `thermal.extract` 阶段 `publishes`（netlist.dc 不再落位 Model/）；`alps.simulate` 阶段 `requires` 由 `Model/ThermalNetList.sp` 改 `Result/thermal/extract/ThermalNetList.sp`；_comment 记录本次修订。
+3. **I7 新鲜度守卫**（`task_layer/src/io/AlpsImport.h`）：`kNetlistRel` 由 `Model/ThermalNetList.sp` 改 `Result/thermal/extract/ThermalNetList.sp`（守卫第三向改核 Result/ 源）；重建 task_layer.exe（build_local.ps1，-ExecutionPolicy Bypass）。
+4. **DATA_LAYOUT.md**：三处 `[publisher]` 条目（`Model/<主网格>.msh` / `Model/matdb.json` / `Model/ThermalNetList.sp`）标 `[已废止]`；D7 标注 publisher 机制 docs_1.9 起废止（保留向后兼容）；所有权表两行更新。
+
+### E2E 实测（离线 3 段链回归，2026-11-19）
+
+- 算例：`dev/cases/thermal/heater`（预置 OP0、无 ALPS 输入）→ 新 dataRoot（网格移至 `Result/gds2geo/thermal_msh/model_thermal.msh`，thermal 1.0.9 仍硬消费 `Model/matdb.json` sv3）。
+- 结果：extract done（产 `Result/thermal/extract/ThermalNetList.sp` 1,599,707 B）→ alps 跳过 `QS-TL-SKIP-NOINPUT`（不连带阻断）→ post done（4 产物）。
+- **直读 Result/ 生效**：`Model/ThermalNetList.sp` **未落位**（publisher 已砍）；网表仅在 `Result/thermal/extract/`。
+- **I7 第三向一致**：`thermal_binding.json.netlistSha256` = `7b314d15c7eed0849e178f9bfcad7d381112961e6d0fb9f11a46e333c507783c` = Result/ 源网表 sha（守卫改核 Result/ 源后三向仍一致）。该 sha ≠ 第 1 轮 vendor 参考 `7da06430…`（不同算例/网格，属预期）。
+- alpsrunner 真直读（EXE 从 `--input` 传入的 Result/ 路径读网表）由 manifest + argsTemplate 改动保证；全远端端到端（真 ALPS 跑 + I7 守卫实测）留统一交付轮。
+
+### 收口标记
+
+- 本次为 manifest-only 修订，无 EXE 重编译、无 vendor 重发版。REPACK 与 DATA_LAYOUT 同步。真远端轮（统一 v2.5.0_rc1 交付）验证 alpsrunner 直读 Result/ 全链路 + I7 守卫实测。
