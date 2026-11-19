@@ -5,7 +5,7 @@
 
 ## 第 4 轮（2026-11-19，compact_em 2.0.0 集成，docs_1.9 契约，SHA256 验收通过，E2E 待案例）
 
-状态：**已集成（模块替换 + 配置对齐 + SHA256 验收全过），E2E 待 vendor 补案例** —— v2.0.0（2026-11-19 交付，API 8，docs_1.9 契约）取代 v1.4.3（API 7）。本轮是 docs_1.9 契约回归的首个 compact_em 发版：errorContract 升 qs-json-stderr、consumed 直指上游 Result/、共享材料库 + mapping 替代 matdb.json、argsTemplate 用 {artifact:...} token。
+状态：**已集成（模块替换 + 配置对齐 + SHA256 验收全过 + E2E 三阶段退出 0 + 红线数值一致性逐位一致），REPACK 第 4 轮收口** —— v2.0.0（2026-11-19 交付，API 8，docs_1.9 契约）取代 v1.4.3（API 7）。本轮是 docs_1.9 契约回归的首个 compact_em 发版：errorContract 升 qs-json-stderr、consumed 直指上游 Result/、共享材料库 + mapping 替代 matdb.json、argsTemplate 用 {artifact:...} token。
 
 **版本修正**：vendor 首交付为 3.0.0（跳版，违反 VENDOR_DELIVERY_SPEC §五 semver 规则），2026-11-19 重发为 **2.0.0**（基于 1.4.3 的很大改动 → 升 X，正确）。2.0.0 与 3.0.0 的三 EXE + libiomp5md.dll **逐字节相同**（SHA256 一致），ERROR_CODES.md / README.md 仅版本号行 3.0.0→2.0.0 差异，manifest 仅 version 字段 3.0.0→2.0.0 差异——物理行为不变。
 
@@ -36,7 +36,7 @@
 - task_layer/config/pipelines.json：**em.mesh 阶段砍 publishes**（mesh.em 不再落位 Model/model_em.msh——compact_em 经 {artifact:gds2geo/mesh.em} 直读 Result/gds2geo/em_msh/，平台不 copy）；_comment 更新。peec_basic 链 geo_em→em.mesh→model_extract→solver→post 零改动。
 - templates/Setting/set_em.json 已是 schemaVersion 2，2.0.0 消费同一 schemaVersion 2，无需改。
 - task_layer.exe 未重建（本轮无 C++/调度改动，{artifact:...} token 平台已支持）。
-- **待补**：① vendor 补算例（E2E 回归 + 红线数值一致性）；② 本轮 E2E 未跑（无案例），红线数值一致性待有案例后补测（注意模型格式已升 PEECFS05/v5，与 1.4.3 基线 035f59dd 不可直接字节比对——需同版本重提取后比对）。本轮暂不收口，待案例到位。
+- **验收全绿（2026-11-19，vendor 案例 case_compact_em_20261119.zip HEATER_PEC 算例）**：① 三阶段（extract/solve/post）退出码全 0；② 红线数值一致性——S12/Y12/Z12 @1.5 MHz 实测与案例 README 参考值 **18 位全精度逐位一致**（S12 实部 9.99999999987738253e-01、虚部 -3.66591285942110844e-06；Y12 虚部 2.85936275816450825e+03；Z12 虚部 -1.48462277582500398e+08，实部全 0）；③ 模型格式 PEECFS05/v5（不兼容 1.4.3 的 PEECFS02/v2，红线比对用同版本 2.0.0 重提取后的参考值，非对 1.4.3 基线 035f59dd 字节比对）。**REPACK 第 4 轮收口。**
 ## 第 3 轮（2026-11-13，compact_em 1.4.3 集成，已收口）
 
 状态：**已收口** —— v1.4.3（2026-11-13）交付并集成（平台 peec_basic 全流 E2E + R2_PEC_Standard 100 频点 + 红线回归全绿）。v1.4（2026.11.10-v1.4，API 4，2026-11-12 集成，revisionId merged-post-20261111）被 v1.4.3（apiVersion 7，revisionId docs16-contract-fix-20261113，releaseBatch 2026-11-13）取代。
