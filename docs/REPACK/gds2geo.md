@@ -1,7 +1,35 @@
 # gds2geo 模块重打包请求日志（REPACK/gds2geo）
 
 > 本文件为长期滚动日志：每次重打包请求一轮，最新一轮在最上面。每轮固定三段：**问题清单 → 交付要求 → 回执**（E2E 结果 / 偏差 / 收口状态），回执写回即该轮关闭。
-> 关联活契约：`DATA_LAYOUT.md`（v1.6）/ `MODULE_MANIFEST_SPEC.md`；包内模块当前版本：**1.3.0_fix（GDS2GEO-1.3.0_fix-20261116，2026-11-16 hotfix 集成；apiVersion 5；5 EXE 与 1.3.0 逐字节一致、manifest 新增 5 个声明 stage；gmsh 4.11.1 含 gmsh-4.11.dll 在平台 tools/ 区不变）**。
+> 关联活契约：`DATA_LAYOUT.md`（v1.6）/ `MODULE_MANIFEST_SPEC.md`；包内模块当前版本：**1.4.0（GDS2GEO-1.4.0-20261119，2026-11-19 集成；apiVersion 5→6；5 EXE 全换（geo2msh 文件入口 / geoedit 两件 / mshcheck 0.26.0 / mshfix 1.14.0）+ 新增 backend/mdbms 共享材料库（平台 mdbms/ 区，非 5 EXE 清单内）；gmsh 4.11.1 含 gmsh-4.11.dll 在平台 tools/ 区不变）**。
+
+## 第 5 轮（2026-11-19 平台反馈 → 2026-11-19 已收口）
+
+状态：**已收口** —— 1.4.0 已接收并集成（平台 `feature/thermo-electro-coupled-pipeline-20261117` 分支，gds2geo/ 原地换版，未合 main）。
+
+**问题清单（平台 2026-11-19 反馈，下一阶段热电/电热/电热耦合流水线前置）**：
+- 材料按目录三元组（GEO+mapping+materials.json）管理，EM 与热侧各一份、ID 漂移风险 → 需**平台级共享材料库**（mdbms）+ `--materials-library`，EM/热共享同库同 ID；
+- geo2msh 目录入口（`--input-dir`）需三元组 bundle、材料信息隐式耦合目录 → 需**显式文件接口**（`--geo`/`--mapping`/`--output-dir`）+ `--mesh-size` 覆盖（自动网格尺寸：wC/2→max、min=max/10）；
+- geoedit 输入/输出三件（geo/json/matdb）→ 需**两件**（geo+mapping）；
+- mshcheck/mshfix 能力更新（0.23.0→0.26.0 / 1.5.0 代→1.14.0）+ **4.1 混合网格 + Tet4** 支持 + exit 0-8；
+- mdbms 材料 CRUD 工具（常数/多项式/指数模型、XYZ 各向异性热导、温度拟合）。
+
+**交付要求（2026-11-19）**：
+1. `--materials-library` 共享材料库接口（EM/热共享同库同 ID，仅发布 GEO+mapping）；
+2. geo2msh 改文件接口 + `--mesh-size` 覆盖；
+3. geoedit 输入/输出两件 + 批量编辑；
+4. mshcheck/mshfix 升级 + 4.1 混合 + Tet4 + exit 0-8；
+5. mdbms 后端工具（材料 CRUD / fit）+ 种子材料库；
+6. manifest apiVersion 5→6 + 5 EXE SHA256 识别。
+
+**回执（2026-11-19，已收口）**：
+- **1.4.0 交付接收（GDS2GEO-1.4.0-20261119，内层根）**：manifest version=1.4.0 / apiVersion=5→**6**；SHA256SUMS 86/86 通过；5 EXE + manifest 全对包内 verifiedBinarySha256 一致；`backend/mdbms`（mdbms.exe + 种子材料库 6 件 + archive.json）随附，**不在 5 EXE 清单内**（平台级共享资产）。
+- **7 类验收全绿（平台独立复跑）**：C1 材料接口与共享库（EM/热共享同库同 ID，常数/多项式/指数 + XYZ 各向异性热导 + mdbms fit r²=0.99999；query 跳过 archivedIds）/ C2 GEO 单位格式（dim 变量、精确十进制坐标、边全 Curve(n)={a,b}、无 Physical 声明）/ C3 薄金属与过孔（HEATER 0.1µm 压缩为 2D 面、mapping 保留原始厚度）/ C4 自动网格尺寸（wC/2→max、--mesh-size 覆盖 source=CLI）/ C5 文件接口（单 EM / 单热 / --target both，新旧网格 SHA-256 字节一致）/ C6 geoedit 批量编辑（四切批处理、materialId 继承、网格计数与供应商逐项一致）/ C7 MSH 检测与修复（mshcheck 0.26.0 --check all、mshfix 1.14.0 11 验证门 + 4.1 混合 + Tet4）。
+- **平台集成（`feature/thermo-electro-coupled-pipeline-20261117`，原地换版，未合 main）**：gds2geo/ 原地换 8 件（5 EXE + manifest + README + ERROR_CODES，SHA256 对账全过）；新建 **mdbms/** 平台共享材料库（mdbms.exe + materials.json 种子 6 件（Copper 常数/多项式/指数 + HEATER + SiO2 + ZirconiumNitride，id 1-6；id 3 Copper 指数已归档）+ archive.json）；modules.json 路由表**零改动**（gmsh env + pathPrepend 已在 1.3.0_fix hotfix 就位）；**task_layer 源码零改动**（override token / params 注入 / pathPrepend / env 均为既有机制，纯配置改动）；pipelines.json 阶段库契约适配 1.4.0（geo 阶段库 params 注入 --materials-library / mesh requires 加 mapping / geoedit 两件 / em_msh 不再产 matdb.model / mshfix 4.1 混合 + Tet4 约束解除 + exit 0-8）；p2 13 机制断言 PASS + 3 预期物化等价 FAIL（v1 内联基线早于历次契约变更）。
+- **既有流水线已知影响**：`Model/matdb.json`（旧 em_msh matdb.model → schemaVersion 3）**不再产出** —— 旧 thermal 1.0.9 EXE 硬消费该件，thermal_basic 链将断输入；待新求解器 EXE（热电/电热/电热耦合，消费共享库 + mapping）重建热链（用户确认：新 EXE 后出，alps 复用）。
+- **集成前置条件（vendor 声明，平台记录）**：① 宿主每次计算快照所用库（SHA-256）并无损传递 uint64 材号；② mshfix/geoedit 子进程 PATH 前置 tools/gmsh（DLL 加载器要求）+ GDS2GEO_GMSH_* 环境变量；③ 库预检：缺失/不存在/只读 → 宿主拒绝（sharedMaterialHostPreflight）。
+- **供应商侧已知项（非阻塞）**：初始 ctest 13 失败（NTFS 链接/共享/进程锁）原生重跑修复 12 项；geoedit_cli 遗留（历史注释夹具，与本验收无关）；包根嵌套一层（交付目录内还有同名目录，集成安装指向内层根）。
+- **本轮收口**。
 
 ## 第 4 轮（2026-11-16 平台反馈 → 2026-11-16 已收口）
 

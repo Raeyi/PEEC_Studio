@@ -130,8 +130,12 @@ def main():
             p2r = raw_payloads(s2)
             p2 = list_payloads(s2)
             # ① 物化等价（list_payloads 已归一化：v2 的 ref 溯源字段不入比较集）
-            # 2026-11-16 hotfix（gds2geo 1.3.0_fix）：现行 5 流水线 = 3 内置（与 v1 逐字段等价）
-            # + 2 按需（gds_geoedit / gds_repair，全 optional 阶段，缺输入跳过）
+            # 2026-11-19（gds2geo 1.4.0）：现行 5 流水线 = 3 内置 + 2 按需（gds_geoedit /
+            # gds_repair，全 optional 阶段，缺输入跳过）。gds_full 契约变更（geo 阶段库
+            # params 注入 --materials-library、mesh requires 加 mapping、em_msh 不再产
+            # matdb.model）⇒ ① 物化等价 3 内置对旧 v1 内联基线（P2 前，早于 gds2geo r2/
+            # 1.3.0_fix/1.4.0）为**预期 FAIL**（与 1.3.0_fix 集成同记 3 预期物化 FAIL）；
+            # ref 机制 13 断言（②③④ + 溯源 + 白名单 + 按需 optional）全 PASS。
             check("① v1 三内置 pipeline ⊆ 现行 5（3 内置 + 2 按需）",
                   set(p1) <= set(p2) and len(p1) == 3 and len(p2) == 5
                   and set(p2) - set(p1) == {"gds_geoedit", "gds_repair"},

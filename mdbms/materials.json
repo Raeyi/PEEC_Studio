@@ -1,0 +1,164 @@
+{
+  "materials": [
+    {
+      "id": 1,
+      "name": "Copper",
+      "properties": {
+        "conductivity": {
+          "model": {
+            "type": "constant",
+            "value": 58000000.0
+          },
+          "unit": "S/m"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "Copper",
+      "properties": {
+        "conductivity": {
+          "model": {
+            "coefficients": [
+              58000000.0,
+              -226200.0,
+              882.18
+            ],
+            "fitOffsetK": 293.15,
+            "fitScaleK": 1.0,
+            "type": "polynomial"
+          },
+          "unit": "S/m"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "Copper",
+      "properties": {
+        "conductivity": {
+          "model": {
+            "coefficients": [
+              58000000.0,
+              -0.0039
+            ],
+            "fitOffsetK": 293.15,
+            "fitScaleK": 1.0,
+            "type": "exponential"
+          },
+          "unit": "S/m"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "HEATER",
+      "properties": {
+        "conductivity": {
+          "model": {
+            "type": "constant",
+            "value": 2500000.0
+          },
+          "unit": "S/m"
+        },
+        "density": {
+          "model": {
+            "type": "constant",
+            "value": 5450.0
+          },
+          "unit": "kg/m^3"
+        },
+        "relativePermeability": {
+          "model": {
+            "type": "constant",
+            "value": 1.0
+          },
+          "unit": "1"
+        },
+        "specificHeat": {
+          "model": {
+            "type": "constant",
+            "value": 636.0
+          },
+          "unit": "J/(kg*K)"
+        },
+        "thermalConductivity": {
+          "model": {
+            "type": "constant",
+            "value": 26.96
+          },
+          "unit": "W/(m*K)"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "SiO2",
+      "properties": {
+        "conductivity": {
+          "model": {
+            "type": "constant",
+            "value": 0.0
+          },
+          "unit": "S/m"
+        },
+        "density": {
+          "model": {
+            "type": "constant",
+            "value": 2203.0
+          },
+          "unit": "kg/m^3"
+        },
+        "relativePermeability": {
+          "model": {
+            "type": "constant",
+            "value": 1.0
+          },
+          "unit": "1"
+        },
+        "relativePermittivity": {
+          "model": {
+            "type": "constant",
+            "value": 3.9
+          },
+          "unit": "1"
+        },
+        "specificHeat": {
+          "model": {
+            "type": "constant",
+            "value": 722.0
+          },
+          "unit": "J/(kg*K)"
+        },
+        "thermalConductivity": {
+          "model": {
+            "type": "constant",
+            "value": 1.38
+          },
+          "unit": "W/(m*K)"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "ZirconiumNitride",
+      "properties": {
+        "conductivity": {
+          "model": {
+            "type": "constant",
+            "value": 387000.0
+          },
+          "unit": "S/m"
+        },
+        "density": {
+          "model": {
+            "type": "constant",
+            "value": 7000.0
+          },
+          "unit": "kg/m^3"
+        }
+      }
+    }
+  ],
+  "schemaVersion": 2
+}

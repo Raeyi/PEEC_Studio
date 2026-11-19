@@ -6,6 +6,7 @@
 修订（2026-11-13，用户确认 v2.5.0_rc2）：§二 白名单 46→56 条目——cases/alps_remote_20261113/ 新增 10 件（ALPS 远端验收算例：Model×5 + Setting×3 含 ALPSRunner.json / alpsrunner.key（真实授权私钥）+ 参考 OP0 + 验收 README）；compact_em v1.4 → v1.4.3（API 7，三 EXE 换版）；templates set_em.json 升级 schemaVersion 2 / set_thermal.json 补 mesh_length_unit；§六/§八 计数同步；docs 共享包 → docs_1.8.zip（8 条目，REPACK/compact_em.md 第 3 轮 + REPACK/thermal.md 第 5 轮）。
 修订（2026-11-13，重切，用户确认「ALPS 相关配置文件进 templates / 不需 cases 目录」）：§二 白名单 56→49 条目——cases/alps_remote_20261113/ 10 件全部移除；templates/ 7→10 件（+ALPS 运行配置初值：Model/thinfilm_thermal.json / Setting/ALPSRunner.json / Setting/alpsrunner.key（真实授权私钥，勿外泄））；§六/§八 计数同步。
 修订（2026-11-16，v2.5.1_hotfix hotfix，用户确认）：§二 gds2geo 行注 1.3.0 → **1.3.0_fix**（GDS2GEO-1.3.0_fix-20261116；5 EXE 与 1.3.0 逐字节一致，manifest 新增 5 声明 stage，三辅助 EXE 由「不接入平台流水线」改接为按需流水线 gds_geoedit / gds_repair；task_layer 新增声明式 pathPrepend 字段 + 重建 task_layer.exe）；**白名单计数不变 = 49**（无新增入包件，仅内容更新）。
+修订（2026-11-19，gds2geo **1.4.0** 集成轮，用户确认）：§二 gds2geo 行注 1.3.0_fix → **1.4.0**（GDS2GEO-1.4.0-20261119；apiVersion 5→6；5 EXE 全换：geo2msh 文件入口 --geo/--mapping/--mesh-size、geoedit 输入/输出两件、mshcheck 0.26.0 --check all、mshfix 1.14.0 4.1 混合+Tet4+exit 0-8；em_geo/thermal_geo 新增 --materials-library）；**§二 白名单 +mdbms/ 3 件（49→52 条目）**——mdbms 平台共享材料库（mdbms.exe + materials.json 种子 6 材料 + archive.json），EM/热共享同库同 ID，非 gds2geo 私有、不在 5 EXE 清单内；§六/§八 计数同步。
 基线：PEEC_Studio_20261113_v2.5.0_rc2（2026-11-13，49 条目，主包内容基线 = 分支 feature/rc2-compact-em-20261113 基线 f20aa88 + compact_em 1.4.3 集成 + ALPS 配置入 templates（去 cases），未合 main；task_layer exe 未重建 = build 目录 ③b 终构建件 1,120,622 B）+ docs_1.8.zip（8 条目，v1.8 共享面 = 4 契约 + REPACK×4）
 
 ## 一、目的与范围
@@ -16,7 +17,7 @@
 
 **核心原则——白名单制：包内只允许出现 §二 所列文件；不在表内 = 不打包。**
 
-## 二、包内结构白名单（当前 49 条目）
+## 二、包内结构白名单（当前 52 条目）
 
 包根 = MODULE_ROOT。
 
@@ -24,13 +25,14 @@
 |---|---|---|
 | 包根 | 给UI负责人的交付说明.md（唯一根文档；变更说明权威件，见 §五） | 1 |
 | compact_em/ | module.manifest.json / README.md / ERROR_CODES.md / PEEC_Model_Extractor.exe / PEEC_Solver.exe / PEEC_Post_Processing.exe / libiomp5md.dll（v1.4.3，2026-11-13 集成，API 7；公开 flat 设置 schemaVersion 2 only；v1.4 起运行依赖 libiomp5md.dll，须与 EXE 同目录） | 7 |
-| gds2geo/ | module.manifest.json / README.md / ERROR_CODES.md / gds2geo.exe / geo2msh.exe / geoedit.exe / mshcheck.exe / mshfix.exe（**1.3.0_fix**，2026-11-16 hotfix；5 EXE 与 1.3.0 逐字节一致，manifest 新增 5 个声明 stage geoedit / mshcheck / mshfix_plan / mshfix_heal / mshfix_verify，三辅助 EXE 接为按需流水线 gds_geoedit / gds_repair） | 8 |
+| gds2geo/ | module.manifest.json / README.md / ERROR_CODES.md / gds2geo.exe / geo2msh.exe / geoedit.exe / mshcheck.exe / mshfix.exe（**1.4.0**，2026-11-19 集成；apiVersion 6；5 EXE 全换：geo2msh 文件入口 --geo/--mapping/--mesh-size、geoedit 输入/输出两件、mshcheck 0.26.0 --check all、mshfix 1.14.0 4.1 混合+Tet4+exit 0-8；em_geo/thermal_geo 新增 --materials-library） | 8 |
+| mdbms/ | mdbms.exe / materials.json（种子 6 材料：Copper 常数/多项式/指数 + HEATER + SiO2 + ZirconiumNitride，schemaVersion 2）/ archive.json（archivedIds，schemaVersion 1）（**平台共享材料库**，2026-11-19 起；EM/热共享同库同 ID；mdbms query/add/update/delete/fit CRUD；非 gds2geo 私有、不在 5 EXE 清单内） | 3 |
 | thermal/ | module.manifest.json / README.md / ERROR_CODES.md / ThermalExtract.exe / TemperatureProcess.exe（1.0.9，2026-11-12 起：apiVersion 8；OP0 默认位置 → `Result/thermal/alps/thermal.op0`（`--op0` 显式可覆盖，无旧路径回退）；post optional） | 5 |
 | tools/gmsh/ | gmsh.exe / gmsh-4.11.dll（平台共享工具区；模块包不含 gmsh；1.3.0 起 gmsh 4.11.1 精确匹配，gds 子进程 PATH 前置 tools/gmsh/） | 2 |
 | tools/alpsrunner/ | ALPSRunner.exe / module.manifest.json / README.md / ERROR_CODES.md（ALPS 远端仿真模块 1.1.2，2026-11-12 起；apiVersion 1，errorContract none → `QS-TL-MOD-EXEC`；`artifacts.produced` 空、无固定公开 OP0 / `publishTo`（§6.7 平台责任）；结果 OP0 由平台导入步骤落位 `Result/thermal/alps/thermal.op0`（流水线 alps 阶段 / 独立通道 `alps.importOp0` / CLI `alps-import-op0`）） | 4 |
 | task_layer/dist/ | task_layer.exe / README.md / UI_API.md / ERROR_CODES.md / Qt6Core.dll / libgcc_s_seh-1.dll / libstdc++-6.dll / libwinpthread-1.dll / bin/Qt6Core.dll / bin/worker_host.exe / config/modules.json / config/pipelines.json | 12 |
 | templates/ | README.md / Model/source_thermal.json / Model/boundary_thermal.json / Model/source_em.json / Model/thinfilm_thermal.json（ALPS 薄膜层配置，2026-11-13 起自 cases 移入）/ Setting/set_thermal.json（1.0.9 起可选 mesh_length_unit，初值 mm）/ Setting/set_em.json（v1.4.3 起 schemaVersion 2）/ Setting/ALPSRunner.json（ALPS 远端 SSH 配置，2026-11-13 起自 cases 移入）/ Setting/alpsrunner.key（ALPS 授权私钥，2026-11-13 起自 cases 移入，勿外泄）/ Result/thermal/alps/thermal.op0（2026-11-12 起自 Model/thermal.op0 改址，DATA_LAYOUT v1.7） | 10 |
-| **合计** | | **49** |
+| **合计** | | **52** |
 
 注：
 - 模块 EXE 清单以该模块当前版 module.manifest.json 为准（如 compact_em v1.3 起不含绘图 EXE）；构成变化时同步更新本表与 §六 验证计数；
@@ -73,7 +75,7 @@ Staging 目录 `E:\code\PEEC_Studio_YYYYMMDD`（日期 = 交付批次日），�
 
 Python `zipfile`（in-memory 读取 + SHA256；pwsh Compress-Archive 仅用于切包，验证必须走 Python）：
 
-1. 条目数 = §二 白名单计数（当前 **49**）
+1. 条目数 = §二 白名单计数（当前 **52**）
 2. §四 负面清单零命中（*.bak / __pycache__ / .git / Result / cases / .locks 等逐一检查）；
 3. 关键件 SHA256 与源文件（repo 或 staging）一致——至少含：各模块双 EXE + manifest（alpsrunner 单 EXE + manifest 同口径）、templates 7 件、config 2 件、UI_API.md、task_layer/dist/README.md、PEEC_Solver.exe、geo2msh.exe、ALPSRunner.exe、交付说明（≥14 件）；
 4. in-zip 交付说明 == staging 文件（逐字节一致）；
@@ -91,7 +93,7 @@ Python `zipfile`（in-memory 读取 + SHA256；pwsh Compress-Archive 仅用于�
 
 ## 八、交付清单（给 UI 模块组的完整集合）
 
-1. `PEEC_Studio_YYYYMMDD_vX.Y.Z.zip`——主包（49 条目，§二）；
+1. `PEEC_Studio_YYYYMMDD_vX.Y.Z.zip`——主包（52 条目，§二）；
 2. `docs_X.Y.zip`——平台契约文档包（当前 docs_1.8.zip，**8 条目**，2026-11-13 v1.8 重切）：DATA_LAYOUT.md（**UI 必读**）/ MODULE_MANIFEST_SPEC.md / MODULE_ONBOARDING.md / module.manifest.schema.json / REPACK/alpsrunner.md / REPACK/compact_em.md / REPACK/gds2geo.md / REPACK/thermal.md（四模块重打包轮次记录，UI 侧参照）；
 3. `UI_HANDOFF_YYYYMMDD_vX.Y.md`——包外交接说明。
 

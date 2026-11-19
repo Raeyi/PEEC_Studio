@@ -2,8 +2,8 @@
   "manifestVersion": 1,
   "id": "gds2geo",
   "name": "GDS2GEO",
-  "version": "1.3.0_fix",
-  "apiVersion": 5,
+  "version": "1.4.0",
+  "apiVersion": 6,
   "cli": {
     "executables": [
       "gds2geo.exe",
@@ -32,9 +32,15 @@
         "--target",
         "em",
         "--output-dir",
-        "{dataRoot}/Result/gds2geo/em_geo"
+        "{dataRoot}/Result/gds2geo/em_geo",
+        "--mapping-name",
+        "model_em_mapping.json",
+        "--materials-library",
+        "{override:--materials-library}"
       ],
-      "allowedArgs": [],
+      "allowedArgs": [
+        "--materials-library"
+      ],
       "exitCodes": {
         "0": "ok",
         "2": "input_or_configuration",
@@ -47,8 +53,7 @@
       "consumesInternal": [],
       "producesInternal": [
         "gds2geo/prepared.em.geo",
-        "gds2geo/prepared.em.json",
-        "gds2geo/prepared.em.matdb"
+        "gds2geo/mapping.em"
       ]
     },
     {
@@ -62,9 +67,15 @@
         "--target",
         "thermal",
         "--output-dir",
-        "{dataRoot}/Result/gds2geo/thermal_geo"
+        "{dataRoot}/Result/gds2geo/thermal_geo",
+        "--mapping-name",
+        "model_thermal_mapping.json",
+        "--materials-library",
+        "{override:--materials-library}"
       ],
-      "allowedArgs": [],
+      "allowedArgs": [
+        "--materials-library"
+      ],
       "exitCodes": {
         "0": "ok",
         "2": "input_or_configuration",
@@ -77,24 +88,29 @@
       "consumesInternal": [],
       "producesInternal": [
         "gds2geo/prepared.thermal.geo",
-        "gds2geo/prepared.thermal.json",
-        "gds2geo/prepared.thermal.matdb"
+        "gds2geo/mapping.thermal"
       ]
     },
     {
       "id": "em_msh",
       "executable": "geo2msh.exe",
       "argsTemplate": [
-        "--runtime-dir",
-        "{runtimeDir}",
         "--target",
         "em",
-        "--input-dir",
-        "{dataRoot}/Result/gds2geo/em_geo",
+        "--geo",
+        "{dataRoot}/Result/gds2geo/em_geo/model_em.geo",
+        "--mapping",
+        "{dataRoot}/Result/gds2geo/em_geo/model_em_mapping.json",
         "--output-dir",
-        "{dataRoot}/Result/gds2geo/em_msh"
+        "{dataRoot}/Result/gds2geo/em_msh",
+        "--runtime-dir",
+        "{runtimeDir}",
+        "--mesh-size",
+        "{override:--mesh-size}"
       ],
-      "allowedArgs": [],
+      "allowedArgs": [
+        "--mesh-size"
+      ],
       "exitCodes": {
         "0": "ok",
         "2": "input_or_configuration",
@@ -105,28 +121,32 @@
       },
       "consumesInternal": [
         "gds2geo/prepared.em.geo",
-        "gds2geo/prepared.em.json",
-        "gds2geo/prepared.em.matdb"
+        "gds2geo/mapping.em"
       ],
       "producesInternal": [
-        "gds2geo/mesh.em",
-        "gds2geo/matdb.model"
+        "gds2geo/mesh.em"
       ]
     },
     {
       "id": "thermal_msh",
       "executable": "geo2msh.exe",
       "argsTemplate": [
-        "--runtime-dir",
-        "{runtimeDir}",
         "--target",
         "thermal",
-        "--input-dir",
-        "{dataRoot}/Result/gds2geo/thermal_geo",
+        "--geo",
+        "{dataRoot}/Result/gds2geo/thermal_geo/model_thermal.geo",
+        "--mapping",
+        "{dataRoot}/Result/gds2geo/thermal_geo/model_thermal_mapping.json",
         "--output-dir",
-        "{dataRoot}/Result/gds2geo/thermal_msh"
+        "{dataRoot}/Result/gds2geo/thermal_msh",
+        "--runtime-dir",
+        "{runtimeDir}",
+        "--mesh-size",
+        "{override:--mesh-size}"
       ],
-      "allowedArgs": [],
+      "allowedArgs": [
+        "--mesh-size"
+      ],
       "exitCodes": {
         "0": "ok",
         "2": "input_or_configuration",
@@ -137,24 +157,26 @@
       },
       "consumesInternal": [
         "gds2geo/prepared.thermal.geo",
-        "gds2geo/prepared.thermal.json",
-        "gds2geo/prepared.thermal.matdb"
+        "gds2geo/mapping.thermal"
       ],
       "producesInternal": [
-        "gds2geo/mesh.thermal",
-        "gds2geo/matdb.thermal"
+        "gds2geo/mesh.thermal"
       ]
     },
     {
       "id": "geoedit",
       "executable": "geoedit.exe",
       "argsTemplate": [
-        "--input-dir",
-        "{dataRoot}/Model/geoedit",
-        "--output-dir",
-        "{dataRoot}/Result/gds2geo/geoedit",
+        "--geo",
+        "{dataRoot}/Model/geoedit/model.geo",
+        "--mapping",
+        "{dataRoot}/Model/geoedit/mapping.json",
         "--request",
-        "{dataRoot}/Model/geoedit_request.json"
+        "{dataRoot}/Model/geoedit_request.json",
+        "--output-geo",
+        "{dataRoot}/Result/gds2geo/geoedit/model.geo",
+        "--output-mapping",
+        "{dataRoot}/Result/gds2geo/geoedit/mapping.json"
       ],
       "allowedArgs": [],
       "optional": true,
@@ -169,15 +191,17 @@
       "consumesInternal": [],
       "producesInternal": [
         "gds2geo/edited.geo",
-        "gds2geo/edited.json",
-        "gds2geo/edited.matdb"
+        "gds2geo/edited.mapping"
       ]
     },
     {
       "id": "mshcheck",
       "executable": "mshcheck.exe",
       "argsTemplate": [
+        "--input",
         "{dataRoot}/Model/mshfix/input.msh",
+        "--check",
+        "all",
         "--output",
         "{dataRoot}/Result/gds2geo/mshcheck/detection.json",
         "--compact"
@@ -332,143 +356,91 @@
         "ref": "gds2geo/prepared.em.geo",
         "stage": "em_geo",
         "path": "Result/gds2geo/em_geo/model_em.geo",
-        "schemaVersion": "3",
+        "schemaVersion": "Gmsh GEO",
         "units": {
-          "length": "GDS layout user unit",
-          "metersPerUnitField": "coordinates.dim",
-          "source": "same-stem JSON"
+          "metersPerUnit": "GEO variable dim"
         }
       },
       {
-        "ref": "gds2geo/prepared.em.json",
+        "ref": "gds2geo/mapping.em",
         "stage": "em_geo",
-        "path": "Result/gds2geo/em_geo/model_em.json",
-        "schemaVersion": "3",
-        "units": {
-          "formalGeoLengthUnitField": "coordinates.outputUnit",
-          "metersPerGeoUnitField": "coordinates.dim",
-          "modelLength": "mm",
-          "privateMeshLength": "um"
-        }
-      },
-      {
-        "ref": "gds2geo/prepared.em.matdb",
-        "stage": "em_geo",
-        "path": "Result/gds2geo/em_geo/matdb.json",
-        "schemaVersion": "3"
-      },
-      {
-        "ref": "gds2geo/prepared.thermal.geo",
-        "stage": "thermal_geo",
-        "path": "Result/gds2geo/thermal_geo/model_thermal.geo",
-        "schemaVersion": "3",
-        "units": {
-          "length": "GDS layout user unit",
-          "metersPerUnitField": "coordinates.dim",
-          "source": "same-stem JSON"
-        }
-      },
-      {
-        "ref": "gds2geo/prepared.thermal.json",
-        "stage": "thermal_geo",
-        "path": "Result/gds2geo/thermal_geo/model_thermal.json",
-        "schemaVersion": "3",
-        "units": {
-          "formalGeoLengthUnitField": "coordinates.outputUnit",
-          "metersPerGeoUnitField": "coordinates.dim",
-          "modelLength": "mm",
-          "privateMeshLength": "um"
-        }
-      },
-      {
-        "ref": "gds2geo/prepared.thermal.matdb",
-        "stage": "thermal_geo",
-        "path": "Result/gds2geo/thermal_geo/matdb.json",
-        "schemaVersion": "3"
+        "path": "Result/gds2geo/em_geo/model_em_mapping.json",
+        "schemaVersion": "2"
       },
       {
         "ref": "gds2geo/mesh.em",
         "stage": "em_msh",
         "path": "Result/gds2geo/em_msh/model_em.msh",
-        "schemaVersion": "4",
+        "schemaVersion": "4.1 ASCII",
         "units": {
-          "length": "same coordinate scale as the matching GEO",
-          "metersPerUnitSection": "$GDS2GEOUnits",
-          "metersPerUnitField": "dim",
-          "unitsVersion": 1
+          "metersPerUnit": "$GDS2GEOUnits/dim"
         }
       },
       {
-        "ref": "gds2geo/matdb.model",
-        "stage": "em_msh",
-        "path": "Result/gds2geo/em_msh/matdb.json",
-        "schemaVersion": "3"
+        "ref": "gds2geo/prepared.thermal.geo",
+        "stage": "thermal_geo",
+        "path": "Result/gds2geo/thermal_geo/model_thermal.geo",
+        "schemaVersion": "Gmsh GEO",
+        "units": {
+          "metersPerUnit": "GEO variable dim"
+        }
+      },
+      {
+        "ref": "gds2geo/mapping.thermal",
+        "stage": "thermal_geo",
+        "path": "Result/gds2geo/thermal_geo/model_thermal_mapping.json",
+        "schemaVersion": "2"
       },
       {
         "ref": "gds2geo/mesh.thermal",
         "stage": "thermal_msh",
         "path": "Result/gds2geo/thermal_msh/model_thermal.msh",
-        "schemaVersion": "4",
+        "schemaVersion": "4.1 ASCII",
         "units": {
-          "length": "same coordinate scale as the matching GEO",
-          "metersPerUnitSection": "$GDS2GEOUnits",
-          "metersPerUnitField": "dim",
-          "unitsVersion": 1
+          "metersPerUnit": "$GDS2GEOUnits/dim"
         }
-      },
-      {
-        "ref": "gds2geo/matdb.thermal",
-        "stage": "thermal_msh",
-        "path": "Result/gds2geo/thermal_msh/matdb.json",
-        "schemaVersion": "3"
       },
       {
         "ref": "gds2geo/edited.geo",
         "stage": "geoedit",
         "path": "Result/gds2geo/geoedit/model.geo",
-        "schemaVersion": "4"
+        "schemaVersion": "Gmsh GEO"
       },
       {
-        "ref": "gds2geo/edited.json",
+        "ref": "gds2geo/edited.mapping",
         "stage": "geoedit",
-        "path": "Result/gds2geo/geoedit/model.json",
-        "schemaVersion": "4"
-      },
-      {
-        "ref": "gds2geo/edited.matdb",
-        "stage": "geoedit",
-        "path": "Result/gds2geo/geoedit/matdb.json",
-        "schemaVersion": "3"
+        "path": "Result/gds2geo/geoedit/mapping.json",
+        "schemaVersion": "2"
       },
       {
         "ref": "gds2geo/msh.detection",
         "stage": "mshcheck",
         "path": "Result/gds2geo/mshcheck/detection.json",
-        "schemaVersion": "1.5"
+        "schemaVersion": "1.8"
       },
       {
         "ref": "gds2geo/mshfix.plan",
         "stage": "mshfix_plan",
         "path": "Result/gds2geo/mshfix_plan/plan.json",
-        "schemaVersion": "1.5"
+        "schemaVersion": "1.6"
       },
       {
         "ref": "gds2geo/mshfix.healed",
         "stage": "mshfix_heal",
         "path": "Result/gds2geo/mshfix_heal/healed.msh",
-        "schemaVersion": "2.2"
+        "schemaVersion": "2.2 or 4.1 ASCII"
       },
       {
         "ref": "gds2geo/mshfix.healing_report",
         "stage": "mshfix_heal",
         "path": "Result/gds2geo/mshfix_heal/healing_report.json",
-        "schemaVersion": "1.4"
+        "schemaVersion": "1.6"
       },
       {
         "ref": "gds2geo/mshfix.verification",
         "stage": "mshfix_verify",
         "path": "Result/gds2geo/mshfix_verify/verification.json",
-        "schemaVersion": "1.4"
+        "schemaVersion": "1.6"
       }
     ],
     "consumed": [
@@ -502,167 +474,53 @@
       "gmsh": {
         "version": "4.11.1",
         "bundled": false,
+        "platformTool": "tools/gmsh/gmsh.exe",
+        "environmentVariable": "GDS2GEO_GMSH_EXECUTABLE",
         "requiredBy": [
+          "em_geo",
+          "thermal_geo",
           "em_msh",
           "thermal_msh",
           "geoedit"
-        ],
-        "environmentVariable": "GDS2GEO_GMSH_EXECUTABLE",
-        "platformTool": "tools/gmsh/gmsh.exe",
-        "resolutionOrder": [
-          "gmsh.exe beside geo2msh.exe",
-          "absolute path in GDS2GEO_GMSH_EXECUTABLE",
-          "PATH"
-        ],
-        "configuration": "The platform sets GDS2GEO_GMSH_EXECUTABLE to the absolute path of its external Gmsh 4.11.1 executable."
+        ]
       },
       "gmshLibrary": {
         "version": "4.11.1",
-        "bundled": true,
+        "bundled": false,
+        "platformTool": "tools/gmsh/gmsh-4.11.dll",
+        "environmentVariable": "GDS2GEO_GMSH_LIBRARY",
+        "configuration": "Set the absolute library path for GEOEDIT. Prepend its directory to the child PATH for Windows to load MSHFIX. The full delivery includes both platform tools outside this provider.",
         "requiredBy": [
+          "geoedit",
           "mshfix_plan",
           "mshfix_heal",
           "mshfix_verify"
+        ]
+      },
+      "materialsLibrary": {
+        "schemaVersion": "2",
+        "bundled": false,
+        "initialFile": "backend/mdbms/data/materials.json",
+        "relatedArchive": "archive.json",
+        "requiredBy": [
+          "em_geo",
+          "thermal_geo"
         ],
-        "platformTool": "tools/gmsh/gmsh-4.11.dll",
-        "environmentVariable": "PATH",
-        "configuration": "Before starting mshfix, prepend the absolute platform tools/gmsh directory to the child process PATH. The Windows loader resolves this direct PE dependency before main. GDS2GEO_GMSH_EXECUTABLE only selects gmsh.exe and does not locate this DLL.",
-        "architecture": "Windows x64"
+        "configuration": "Select a writable installation-wide working library; supply its absolute path as --materials-library for each geometry stage. Seed only when installing a new library."
       }
     }
   },
   "capabilities": {
     "dataLayout": "peec-data/v1",
+    "externalCasePackage": "gds2geo_cases_20261119.zip",
+    "deliveryBatch": "GDS2GEO-1.4.0-20261119",
+    "validationDelivery": "validation/summary.json",
     "breakingChanges": [
       {
-        "version": "V1.2",
-        "note": "This V1.2 two-executable release uses delivery API 3 and prepared target schema 3. Direct GDS2GEO replaces the former source/geo_prepare delivery stages. Each formal GEO uses the input GDS layout user unit and declares dim in meters per GEO coordinate unit. The matching GEO2MSH reads this contract and outputs MSH in mm. Each target keeps its own MATDB. EM mesh and material refs are gds2geo/mesh.em and gds2geo/matdb.model. Gmsh is provided by the platform."
-      },
-      {
-        "version": "V1.2",
-        "note": "Delivery API 4: MSH preserves all native CAD entities in dimensions 0/1/2/3, signed direct boundaries, native node classification and Point1/Line2/Tri3/Tet4 elements. Native unreferenced nodes are allowed. Consumers restricted to face/body entities or element types 2/4 must be adapted. CLI, artifact paths, GEO schema 3, MATDB schema 3, MSH 4.1 ASCII and mm coordinates are unchanged. Product/executable versions remain V1.2/1.2.0."
-      },
-      {
-        "version": "1.3.0",
-        "note": "Delivery API 5: formal MSH 4.1 keeps the matching GEO coordinate scale and declares meters per coordinate unit in $GDS2GEOUnits (version = 1, dim = ...). MSH coordinates are no longer universally mm; downstream importers must read dim. Schemas 3/4 require matching GEO/JSON dim. Historical schema 2 remains mm and new MSH declares dim = 0.001. GEOEDIT adds independently callable point/line/planar-surface editing; mesh stages consume the edited actual GEO. Auxiliary mshcheck/mshfix are separately callable and are not automatically inserted into the four-stage DAG. mshcheck skips the units section; mshfix 1.5.0 does not accept it or Tet4. Artifact paths and main-stage CLI are unchanged."
+        "version": "1.4.0",
+        "note": "API 6. Portable definitions (schema 2, shared material IDs) and per-target mapping (schema 2) replace the model JSON/MATDB outputs. GEOEDIT reads and publishes a GEO/mapping pair. GEO2MSH publishes one MSH. Update provider routing, publications, downstream material lookup and repair-report readers before running this provider."
       }
     ],
-    "deliveryFiles": [
-      "gds2geo.exe",
-      "geo2msh.exe",
-      "geoedit.exe",
-      "mshcheck.exe",
-      "mshfix.exe",
-      "README.md",
-      "ERROR_CODES.md",
-      "module.manifest.json"
-    ],
-    "executables": {
-      "gds2geo.exe": {
-        "version": "1.3.0",
-        "sha256": "2a7bdf4050c34c4de8b092973668f3be0f4f162681ea1465a0c172e4775d04a2"
-      },
-      "geo2msh.exe": {
-        "version": "1.3.0",
-        "sha256": "d70b2811837785a7789d8c476e3882d08846e4490eeba1efc9cea8fd525af7c9"
-      },
-      "geoedit.exe": {
-        "version": "1.3.0",
-        "sha256": "3f0aa46465b4a74fe564d2e6bea0027d7a73515523a5e2120fa3d0e029eaee7f"
-      },
-      "mshcheck.exe": {
-        "version": "0.23.0",
-        "sha256": "970df7e31c7cd9092dda940b87e16e78df43b4e11f69195725577791417e62bd"
-      },
-      "mshfix.exe": {
-        "version": "1.5.0",
-        "sha256": "ab1eafb6ca81f1e370ca1f01335d5d8db729ac1a167b3daa79a1dad453805144"
-      }
-    },
-    "geometry": {
-      "kind": "gds2geo_prepared_target",
-      "schemaVersion": 3,
-      "policyVersion": "independent-target-1",
-      "lengthUnit": "GDS layout user unit",
-      "contourToleranceMm": 5e-05,
-      "nativeTechnologyFormats": [
-        "csv",
-        "xtf"
-      ],
-      "profileTechnologyFormat": "csv",
-      "metersPerGeoUnit": "coordinates.dim",
-      "dimDefinition": "For GDS UNITS (a, b), dim = b/a. a is user units per DBU; b is meters per DBU. The GEO header and its same-stem JSON declare this scale.",
-      "modelLengthUnit": "mm",
-      "privateMeshLengthUnit": "um",
-      "materialSchemaVersion": 3,
-      "editableSchemaVersions": [
-        2,
-        3,
-        4
-      ],
-      "editedSchemaVersion": 4
-    },
-    "mesh": {
-      "format": "Gmsh 4.1 ASCII",
-      "lengthUnit": "same coordinate scale as the matching GEO; read embedded dim",
-      "artifactSchemaVersionMeaning": "MSH major format version",
-      "materialSchemaVersion": 3,
-      "materialPairing": {
-        "em": [
-          "gds2geo/mesh.em",
-          "gds2geo/matdb.model"
-        ],
-        "thermal": [
-          "gds2geo/mesh.thermal",
-          "gds2geo/matdb.thermal"
-        ]
-      },
-      "entityDimensions": [
-        0,
-        1,
-        2,
-        3
-      ],
-      "elementTypes": {
-        "15": "Point1",
-        "1": "Line2",
-        "2": "Tri3",
-        "4": "Tet4"
-      },
-      "entityIdentity": "Same (dimension, tag) as the corresponding target GEO loaded by Gmsh 4.11.1; not guaranteed across different targets or geometry edits.",
-      "directBoundaries": "Native immediate boundary entities, with orientation where applicable.",
-      "nodeClassification": "Native CAD entity dimension and tag; unreferenced native nodes may be present. Every element node reference must be valid.",
-      "ungroupedEntities": "Allowed; no synthetic Physical 0 or fake material. CAD Point1/Line2 are not excitation definitions.",
-      "coordinateScaleFromGeo": "1 (formal MSH 4.1)",
-      "consumerRequirement": "Read all CAD entity dimensions and Point1/Line2/Tri3/Tet4. Read dim and scale once at the consumer boundary. CAD Line2 is geometry, not an excitation/port definition; solver ports come from the explicit source definition bound to this mesh and its selected elements. Select solver elements by dimension and Physical/MATDB membership; do not delete line records or synthesize materials as an integration workaround.",
-      "stableMeshIds": false,
-      "metersPerMeshUnit": "$GDS2GEOUnits.dim",
-      "unitsSection": {
-        "begin": "$GDS2GEOUnits",
-        "version": 1,
-        "dimMeaning": "meters per coordinate unit",
-        "end": "$EndGDS2GEOUnits",
-        "position": "after $EndMeshFormat on output; may move to file end when saved by Gmsh",
-        "missingDeclaration": "Do not assume mm for a new file. Historical explicit-unit contracts retain their own semantics."
-      },
-      "sourceBindings": "After editing or remeshing, rebuild mesh SHA-256 and selected triangle/entity bindings in source/boundary inputs. Neither element/node IDs nor tags across edited models are stable."
-    },
-    "requestContract": {
-      "required": [
-        "target",
-        "endpoint"
-      ],
-      "targets": [
-        "em",
-        "thermal",
-        "both"
-      ],
-      "endpoints": [
-        "prepared",
-        "mesh"
-      ],
-      "policy": "Select exactly one execution profile. In order, invoke each calls entry once with the indicated executable and argsTemplate. Calls refer to stages or nativeBothCalls. A native both call replaces both listed stages. Require exit code zero and every required artifact for this request before reporting success. Native mesh commands also accept standalone validated pre-existing geometry packages."
-    },
     "executionProfiles": [
       {
         "id": "em_prepared",
@@ -675,8 +533,7 @@
         ],
         "requiredArtifacts": [
           "gds2geo/prepared.em.geo",
-          "gds2geo/prepared.em.json",
-          "gds2geo/prepared.em.matdb"
+          "gds2geo/mapping.em"
         ]
       },
       {
@@ -691,10 +548,8 @@
         ],
         "requiredArtifacts": [
           "gds2geo/prepared.em.geo",
-          "gds2geo/prepared.em.json",
-          "gds2geo/prepared.em.matdb",
-          "gds2geo/mesh.em",
-          "gds2geo/matdb.model"
+          "gds2geo/mapping.em",
+          "gds2geo/mesh.em"
         ]
       },
       {
@@ -708,8 +563,7 @@
         ],
         "requiredArtifacts": [
           "gds2geo/prepared.thermal.geo",
-          "gds2geo/prepared.thermal.json",
-          "gds2geo/prepared.thermal.matdb"
+          "gds2geo/mapping.thermal"
         ]
       },
       {
@@ -724,10 +578,8 @@
         ],
         "requiredArtifacts": [
           "gds2geo/prepared.thermal.geo",
-          "gds2geo/prepared.thermal.json",
-          "gds2geo/prepared.thermal.matdb",
-          "gds2geo/mesh.thermal",
-          "gds2geo/matdb.thermal"
+          "gds2geo/mapping.thermal",
+          "gds2geo/mesh.thermal"
         ]
       },
       {
@@ -741,11 +593,13 @@
         ],
         "requiredArtifacts": [
           "gds2geo/prepared.em.geo",
-          "gds2geo/prepared.em.json",
-          "gds2geo/prepared.em.matdb",
+          "gds2geo/mapping.em",
           "gds2geo/prepared.thermal.geo",
-          "gds2geo/prepared.thermal.json",
-          "gds2geo/prepared.thermal.matdb"
+          "gds2geo/mapping.thermal"
+        ],
+        "serialFallbackCalls": [
+          "em_geo",
+          "thermal_geo"
         ]
       },
       {
@@ -760,25 +614,87 @@
         ],
         "requiredArtifacts": [
           "gds2geo/prepared.em.geo",
-          "gds2geo/prepared.em.json",
-          "gds2geo/prepared.em.matdb",
+          "gds2geo/mapping.em",
           "gds2geo/prepared.thermal.geo",
-          "gds2geo/prepared.thermal.json",
-          "gds2geo/prepared.thermal.matdb",
+          "gds2geo/mapping.thermal",
           "gds2geo/mesh.em",
-          "gds2geo/matdb.model",
-          "gds2geo/mesh.thermal",
-          "gds2geo/matdb.thermal"
+          "gds2geo/mesh.thermal"
+        ],
+        "serialFallbackCalls": [
+          "em_geo",
+          "thermal_geo",
+          "em_msh",
+          "thermal_msh"
         ]
       }
     ],
+    "deliveryFiles": [
+      "gds2geo.exe",
+      "geo2msh.exe",
+      "geoedit.exe",
+      "mshcheck.exe",
+      "mshfix.exe",
+      "module.manifest.json",
+      "README.md",
+      "ERROR_CODES.md"
+    ],
+    "componentVersions": {
+      "gds2geo": "1.4.0",
+      "geo2msh": "1.4.0",
+      "geoedit": "1.4.0",
+      "mshcheck": "0.26.0",
+      "mshfix": "1.14.0",
+      "gmsh": "4.11.1",
+      "matdbCoreProject": "0.1.0"
+    },
+    "stageInvocation": {
+      "requiredOverrides": {
+        "em_geo": [
+          "--materials-library"
+        ],
+        "thermal_geo": [
+          "--materials-library"
+        ],
+        "both_geo": [
+          "--materials-library"
+        ]
+      },
+      "optionalStageInputs": {
+        "geoedit": [
+          "Model/geoedit/model.geo",
+          "Model/geoedit/mapping.json",
+          "Model/geoedit_request.json"
+        ],
+        "mshcheck": [
+          "Model/mshfix/input.msh"
+        ],
+        "mshfix_plan": [
+          "Model/mshfix/input.geo",
+          "Model/mshfix/input.msh"
+        ],
+        "mshfix_heal": [
+          "Model/mshfix/input.geo",
+          "Model/mshfix/input.msh"
+        ],
+        "mshfix_verify": [
+          "Model/mshfix/input.msh"
+        ]
+      },
+      "repairSequence": [
+        "mshcheck",
+        "mshfix_plan",
+        "mshfix_heal",
+        "mshfix_verify"
+      ],
+      "acceptance": "Check issueCount/issues and connectivity status separately. Continue to heal only for supported actions. Accept an edited or repaired model after verifying the new outputs, remapping entity/material bindings and rebuilding source/boundary selections as needed. For a no-op, keep the source mesh.",
+      "inputContract": {
+        "geoedit": "Platform API 6 requires a schema 2 mapping for Model/geoedit/mapping.json. File-mode also accepts legacy schema 1 and preserves its schema; use it outside this API 6 stage."
+      }
+    },
+    "publicationPolicy": "The platform publishes selected results, keeps the shared-library identity with each mapping, and records input hashes. Archive binding and previous results before replacing a provider.",
     "nativeBothCalls": [
       {
         "id": "both_geo",
-        "satisfiesStages": [
-          "em_geo",
-          "thermal_geo"
-        ],
         "executable": "gds2geo.exe",
         "argsTemplate": [
           "--gds",
@@ -787,12 +703,24 @@
           "{dataRoot}/Model/model_info.csv",
           "--target",
           "both",
+          "--materials-library",
+          "{override:--materials-library}",
           "--em-output-dir",
           "{dataRoot}/Result/gds2geo/em_geo",
+          "--em-mapping-name",
+          "model_em_mapping.json",
           "--thermal-output-dir",
-          "{dataRoot}/Result/gds2geo/thermal_geo"
+          "{dataRoot}/Result/gds2geo/thermal_geo",
+          "--thermal-mapping-name",
+          "model_thermal_mapping.json"
         ],
-        "allowedArgs": [],
+        "allowedArgs": [
+          "--materials-library"
+        ],
+        "satisfiesStages": [
+          "em_geo",
+          "thermal_geo"
+        ],
         "exitCodes": {
           "0": "ok",
           "2": "input_or_configuration",
@@ -805,26 +733,34 @@
       },
       {
         "id": "both_msh",
+        "executable": "geo2msh.exe",
+        "argsTemplate": [
+          "--target",
+          "both",
+          "--runtime-dir",
+          "{runtimeDir}",
+          "--em-geo",
+          "{dataRoot}/Result/gds2geo/em_geo/model_em.geo",
+          "--em-mapping",
+          "{dataRoot}/Result/gds2geo/em_geo/model_em_mapping.json",
+          "--em-output-dir",
+          "{dataRoot}/Result/gds2geo/em_msh",
+          "--thermal-geo",
+          "{dataRoot}/Result/gds2geo/thermal_geo/model_thermal.geo",
+          "--thermal-mapping",
+          "{dataRoot}/Result/gds2geo/thermal_geo/model_thermal_mapping.json",
+          "--thermal-output-dir",
+          "{dataRoot}/Result/gds2geo/thermal_msh",
+          "--mesh-size",
+          "{override:--mesh-size}"
+        ],
+        "allowedArgs": [
+          "--mesh-size"
+        ],
         "satisfiesStages": [
           "em_msh",
           "thermal_msh"
         ],
-        "executable": "geo2msh.exe",
-        "argsTemplate": [
-          "--runtime-dir",
-          "{runtimeDir}",
-          "--target",
-          "both",
-          "--em-input-dir",
-          "{dataRoot}/Result/gds2geo/em_geo",
-          "--thermal-input-dir",
-          "{dataRoot}/Result/gds2geo/thermal_geo",
-          "--em-output-dir",
-          "{dataRoot}/Result/gds2geo/em_msh",
-          "--thermal-output-dir",
-          "{dataRoot}/Result/gds2geo/thermal_msh"
-        ],
-        "allowedArgs": [],
         "exitCodes": {
           "0": "ok",
           "2": "input_or_configuration",
@@ -835,231 +771,6 @@
         }
       }
     ],
-    "publicationPolicy": "Stage outputs stay in Result/gds2geo. If publication is configured by the host, use the mesh and MATDB from the same target and successful generation.",
-    "platformIntegration": "Nine stages are declared for host registration. The original four stages and six execution profiles are unchanged. The host explicitly selects the five auxiliary stages, validates only the selected branch inputs, creates stage output directories and applies plan/result acceptance gates. Stage declarations and local template execution are not actual platform registration or solver end-to-end qualification.",
-    "deliveryBatch": "GDS2GEO-1.3.0_fix-20261116",
-    "externalCasePackage": "gds2geo_cases_20261112.zip",
-    "supplementalDeliveryFiles": [
-      {
-        "path": "tools/gmsh/gmsh-4.11.dll",
-        "installPath": "{MODULE_ROOT}/tools/gmsh/gmsh-4.11.dll",
-        "version": "4.11.1",
-        "requiredBy": [
-          "mshfix.exe"
-        ],
-        "sha256": "3ba50dfe5d6e83e8672f4db026ce28188b9f12bc7c9d2bae33ef1a8396997b67"
-      }
-    ],
-    "auxiliaryCommands": [
-      {
-        "id": "geoedit",
-        "executable": "geoedit.exe",
-        "automaticPipelineStage": false,
-        "requiredArguments": [
-          "--input-dir",
-          "--output-dir",
-          "--request"
-        ],
-        "optionalArguments": [
-          "--help",
-          "--version"
-        ],
-        "requestVersion": 1,
-        "operations": [
-          "add-point",
-          "add-line",
-          "add-surface"
-        ],
-        "requestCoordinates": "input GEO coordinate scale, meters = coordinate * dim",
-        "input": "One independent target GEO, same-stem JSON and matching matdb.json (schema 2/3/4).",
-        "output": "Same three names; schema 4 edited model; unchanged MATDB bytes; output directory may equal input.",
-        "outputRoot": "Result/gds2geo/<host-selected-edit-directory>",
-        "requestRoot": "Model/<host-selected-request>.json",
-        "exitCodes": {
-          "0": "ok",
-          "2": "input_or_request",
-          "5": "geometry_execution_or_recoverable_publication"
-        },
-        "errorContract": {
-          "type": "none"
-        },
-        "registeredStages": [
-          "geoedit"
-        ]
-      },
-      {
-        "id": "mshcheck",
-        "executable": "mshcheck.exe",
-        "automaticPipelineStage": false,
-        "requiredArguments": [
-          "<input.msh>"
-        ],
-        "optionalArguments": [
-          "--output",
-          "--annotated-msh",
-          "--abs-tol",
-          "--rel-tol",
-          "--compact",
-          "--help",
-          "--version"
-        ],
-        "input": "MSH 2.2/4.1 ASCII; checks Tri3 surfaces, not tetrahedral interiors. $GDS2GEOUnits is skipped, not interpreted or validated.",
-        "output": "Detection JSON schema 1.5 on success; optional annotated MSH/OPT are visualization copies, not repaired meshes.",
-        "outputRoot": "Result/gds2geo/<host-selected-check-directory>",
-        "exitCodes": {
-          "0": "detection_completed_including_issues",
-          "2": "argument_or_path",
-          "3": "read_or_detection",
-          "4": "output"
-        },
-        "errorContract": {
-          "type": "none"
-        },
-        "successPolicy": "Require normal exit 0 and valid success JSON, then inspect both summary.issueCount and summary.topologyIssueCount.",
-        "registeredStages": [
-          "mshcheck"
-        ]
-      },
-      {
-        "id": "mshfix",
-        "executable": "mshfix.exe",
-        "automaticPipelineStage": false,
-        "subcommands": {
-          "plan": {
-            "requiredArguments": [
-              "--geo",
-              "--source-msh",
-              "--detection",
-              "--output"
-            ],
-            "optionalArguments": [
-              "--detector",
-              "--keep-temp"
-            ],
-            "outputSchemaVersion": "1.5"
-          },
-          "heal": {
-            "requiredArguments": [
-              "--geo",
-              "--source-msh",
-              "--detection",
-              "--plan",
-              "--output",
-              "--report"
-            ],
-            "optionalArguments": [
-              "--detector",
-              "--mesh-size-factor",
-              "--set-number",
-              "--keep-temp"
-            ],
-            "reportSchemaVersion": "1.4"
-          },
-          "verify": {
-            "requiredArguments": [
-              "--source-msh",
-              "--healed-msh",
-              "--detection",
-              "--plan",
-              "--healing-report",
-              "--report"
-            ],
-            "optionalArguments": [
-              "--detector"
-            ],
-            "reportSchemaVersion": "1.4"
-          },
-          "capabilities": {
-            "requiredArguments": [
-              "--json"
-            ],
-            "outputSchemaVersion": "1.4"
-          }
-        },
-        "queryArguments": [
-          "--help",
-          "--version"
-        ],
-        "input": "Matched GEO and MSH 2.2/4.1 ASCII with Point1/Line2/Tri3 only, detection JSON and subsequent unchanged plan/report bindings. Does not accept $GDS2GEOUnits or Tet4.",
-        "output": "Repaired MSH 2.2 ASCII and bound reports, all in new explicit paths.",
-        "outputRoot": "Result/gds2geo/<host-selected-repair-directory>",
-        "exitCodes": {
-          "0": "subcommand_success",
-          "2": "argument_plan_or_no_connect_actions",
-          "3": "input_schema_or_binding",
-          "4": "gmsh_execution",
-          "5": "unsupported_safe_repair",
-          "6": "verification",
-          "7": "output_transaction_or_recovery",
-          "8": "detector_invocation"
-        },
-        "errorContract": {
-          "type": "none"
-        },
-        "errorOutput": "When unified error handling is reached, stdout contains schema 1.0 success:false with error.code/message/exitCode; this is not qs-json-stderr.",
-        "successPolicy": "Accept a repaired mesh only after successful independent verify, success=true, zero geometric/topological issue counts and all validation gates. A no-changes plan retains the original mesh; do not call heal for a no-op.",
-        "detectorPolicy": "Explicitly pass the absolute path to the bundled mshcheck.exe for plan/heal/verify.",
-        "registeredStages": [
-          "mshfix_plan",
-          "mshfix_heal",
-          "mshfix_verify"
-        ]
-      }
-    ],
-    "validationDelivery": "Separate validation/ delivery; not stored in the runtime module directory.",
-    "stageInvocation": {
-      "selection": "Only host-selected stages run. optional:true is not an auto-skip or UI-registration mechanism. The original six executionProfiles do not select auxiliary stages.",
-      "inputPolicy": "requiredInputs below is supplementary host guidance, not a new task_layer schema or a verified scheduler feature. The CLI performs deep validation. Do not make all auxiliary inputs global prerequisites of the original profiles. Platform routes must validate the selected branch; module-level consumed refs retain the original GDS/CSV generation contract.",
-      "requiredInputs": {
-        "geoedit": [
-          "Model/geoedit/model.geo",
-          "Model/geoedit/model.json",
-          "Model/geoedit/matdb.json",
-          "Model/geoedit_request.json"
-        ],
-        "mshcheck": [
-          "Model/mshfix/input.msh"
-        ],
-        "mshfix_plan": [
-          "Model/mshfix/input.geo",
-          "Model/mshfix/input.msh",
-          "Result/gds2geo/mshcheck/detection.json"
-        ],
-        "mshfix_heal": [
-          "Model/mshfix/input.geo",
-          "Model/mshfix/input.msh",
-          "Result/gds2geo/mshcheck/detection.json",
-          "Result/gds2geo/mshfix_plan/plan.json"
-        ],
-        "mshfix_verify": [
-          "Model/mshfix/input.msh",
-          "Result/gds2geo/mshcheck/detection.json",
-          "Result/gds2geo/mshfix_plan/plan.json",
-          "Result/gds2geo/mshfix_heal/healed.msh",
-          "Result/gds2geo/mshfix_heal/healing_report.json"
-        ]
-      },
-      "repairSequence": [
-        "mshcheck",
-        "mshfix_plan",
-        "mshfix_heal",
-        "mshfix_verify"
-      ],
-      "hostPreparation": "Create output parent directories under Result/gds2geo/<stageId>/. Prepare the GEOEDIT package with --geo-name model.geo or re-export it with that name; do not rename signed package members. Keep all source paths/bytes and detector version fixed throughout one repair run.",
-      "acceptance": {
-        "geoedit": "Require normal exit 0 and the complete GEO/JSON/MATDB package. Coordinates follow input dim. Rebuild bindings after editing/remeshing.",
-        "mshcheck": "Require normal exit 0 and success=true schema 1.5 JSON. issueCount/topologyIssueCount may be nonzero; completion does not mean a clean mesh. Surface checks do not qualify Tet4 interiors.",
-        "mshfix_plan": "Require normal exit 0, fresh source/detector bindings and a supported actionable plan. Inspect unsupported items before heal. For a no-changes/no-connect plan retain the original mesh and do not invoke heal.",
-        "mshfix_heal": "Only invoke after host plan acceptance. Require normal exit 0 and both outputs. Do not publish healed.msh until independent mshfix_verify passes.",
-        "mshfix_verify": "Require normal exit 0, success=true, zero detectorIssueCount and detectorTopologyIssueCount, and all validationGates passed. Publisher and material/source/boundary rebinding belong to the host."
-      },
-      "compatibility": "This delivery reuses mshfix 1.5.0 unchanged. Source MSH with $GDS2GEOUnits or Tet4 is unsupported. Do not wire the ordinary dim-bearing GEO2MSH output directly into the repair branch and do not strip units or elements to bypass validation."
-    },
-    "manifestFix": {
-      "baseDelivery": "GDS2GEO-1.3.0-20261112",
-      "documentationBatch": "docs_1.8",
-      "scope": "Stage registration, input/output/dependency declarations and integration documentation only. All five EXEs and the DLL retain the frozen bytes and their original executable versions.",
-      "apiPolicy": "apiVersion remains 5: existing required CLI arguments, exit meanings, artifact locations/schemas and dataLayout are unchanged; the added optional branches have new unique refs."
-    }
+    "dualTargetPolicy": "Prefer each native --target both call for grouped output publication. A host using separate stages must preflight both targets, serialize calls against the same shared library, and accept the group only after both succeed. Separate processes do not roll back the first completed target."
   }
 }

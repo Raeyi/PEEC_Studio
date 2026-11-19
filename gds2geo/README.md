@@ -1,283 +1,315 @@
-# GDS2GEO 1.3.0_fix · 几何、网格、编辑与检测修复接口
+# GDS2GEO 1.4.0 平台接入
 
-本次为 manifest 阶段声明修订，交付版本 **1.3.0_fix**；五个 EXE 与 DLL 均沿用 2026-11-12 冻结原件，程序 `--version` 不变。按外部 `docs_1.8/` 规范校验。新材料三件套等后续工作树功能不在本批范围内。
+Windows x64，manifestVersion 1，apiVersion 6，数据根布局 `peec-data/v1`。供接收方原生 Qt 桌面应用或任务宿主通过进程调用。完整交付根的 `docs/CHANGELOG_1.4.0.md` 说明兼容性变化，`docs/物理模型解析_Board_Review.md` 包含六个工具的操作示例。
 
-交付批次：`GDS2GEO-1.3.0_fix-20261116`，Windows x64。产品及 `gds2geo.exe`、`geo2msh.exe`、`geoedit.exe` 版本为 **1.3.0**；随附独立工具 `mshcheck.exe` 为 **0.23.0**，`mshfix.exe` 为 **1.5.0**。平台 manifest 使用 `manifestVersion: 1`、`apiVersion: 5`，数据布局标识仍为 `peec-data/v1`。文件身份以交付 manifest 中的 SHA-256 为准。
+## 安装与工作目录
 
-## 相对 r2 的四项主要更新
+将本目录的五个 EXE、README、ERROR_CODES 和 manifest 一起安装。共享的 Gmsh **4.11.1** 在部署根的 `tools/gmsh/`，MDBMS 在 `backend/mdbms/`。部署时保留已有共享库及归档。新安装用 `backend/mdbms/data/materials.json` 和同级 `archive.json` 初始化，运行账户需要该数据目录的写权限。模块和工具的程序目录可只读。
 
-1. **GEOEDIT 点、线、面编辑**：新增独立 `geoedit.exe`，按实际位置嵌入或切分几何，支持累计编辑、原位更新、另存和保存重开；原材料参数保留，配套 GEO2MSH 直接剖分保存的实际 GEO。
-2. **MSH 检测**：随附 `mshcheck.exe`，检查三角形表面并输出问题和定位证据。
-3. **MSH 修复**：随附 `mshfix.exe`，对支持的输入生成计划、修复/重网格并独立复检。
-4. **GEO → MSH 的 dim 传递**：新完整 MSH 保持 GEO 坐标尺度并保存单位比例，不再统一转换为 mm。
-
-薄导体默认阈值等属于现有参数调整，不列为新增功能。材料文件仍为现有 `matdb.json`；`mapping.json + materials.json` 三件套迁移尚未实施。
-
-MSH 两个工具是独立调用能力，未自动接入几何/网格主流水线。**当前 mshfix 1.5.0 拒绝含 `$GDS2GEOUnits` 的源 MSH，也不支持 Tet4 体网格；不能直接修复本版带 dim 的正式网格。** mshcheck 可跳过该单位段读取，但不解释或校验 dim，对含体单元的文件也只检查 Tri3 表面。接收方不得将表面检测成功当作体网格验收。
-
-## 1. 安装布局和依赖
-
-模块压缩包名为 `GDS2GEO-1.3.0_fix-20261116.zip`，展开后包含：
-
-```text
-GDS2GEO-1.3.0_fix-20261116/
-├── gds2geo/
-│   ├── gds2geo.exe
-│   ├── geo2msh.exe
-│   ├── geoedit.exe
-│   ├── mshcheck.exe
-│   ├── mshfix.exe
-│   ├── README.md
-│   ├── ERROR_CODES.md
-│   └── module.manifest.json
-└── tools/gmsh/
-    └── gmsh-4.11.dll
-```
-
-将 `gds2geo/` 放到平台部署根 `{MODULE_ROOT}/gds2geo/`。**建议将随附 `gmsh-4.11.dll` 放入平台共享 `tools/gmsh/` 文件夹**，与平台已提供的 `gmsh.exe` 并列；两个文件均须是配套的 **Gmsh 4.11.1 / Windows x64**。本模块包不重复携带 `gmsh.exe`。第三方许可材料单独放在 `GDS2GEO-1.3.0-third-party.zip`，必须与二进制一同转交并保留，不计入模块目录八文件。
-
-三个主程序静态集成编译器运行库和内部 MATDB 0.1.0；构建依赖为 Clipper2 2.0.1、CLI11 2.6.2、nlohmann/json 3.12.0。生成几何不调用 Gmsh；网格化和编辑通过外置 `gmsh.exe` 工作。`mshcheck` 不依赖 Gmsh，`mshfix` **直接导入 `gmsh-4.11.dll`**，包括查询版本、帮助和 capabilities 时也须先让 Windows 找到 DLL。
-
-两个依赖路径需分别配置：
-
-- `GDS2GEO_GMSH_EXECUTABLE`：指向 `tools/gmsh/gmsh.exe` 的**绝对路径**，供 GEO2MSH/GEOEDIT 使用。程序仍按“EXE 同目录的旧 Gmsh → 此环境变量 → PATH”解析，因此新模块目录不要混放其他版本 `gmsh.exe`。
-- 子进程 `PATH`：**启动 mshfix 之前**，前置平台 `tools/gmsh/` 的绝对目录。仅设置 `GDS2GEO_GMSH_EXECUTABLE` 不能帮助 Windows 加载 DLL；无需修改系统全局 PATH，也不要依靠当前工作目录找 DLL。
-
-PowerShell 配置示例，后文命令共用这些变量；将前三个路径改为实际位置：
+在下面的 PowerShell 示例中，从完整交付的根目录开始。显式将这些设置加入 Qt `QProcessEnvironment`，将参数作为 `QStringList` 传入，每项文件路径占一个参数。示例在临时目录复制一份材料库，方便重复验收。
 
 ```powershell
-$moduleRoot = 'D:/PEEC_Studio'
-$dataRoot = 'D:/Cases/demo1'
-$gmshDir = Join-Path $moduleRoot 'tools/gmsh'
-$moduleDir = Join-Path $moduleRoot 'gds2geo'
-$geo = Join-Path $moduleDir 'gds2geo.exe'
-$mesh = Join-Path $moduleDir 'geo2msh.exe'
-$editor = Join-Path $moduleDir 'geoedit.exe'
-$detector = Join-Path $moduleDir 'mshcheck.exe'
-$healer = Join-Path $moduleDir 'mshfix.exe'
-$result = Join-Path $dataRoot 'Result/gds2geo'
-$runtime = Join-Path $dataRoot 'Result/logs/gds2geo'
-$gds = Join-Path $dataRoot 'Model/model.gds'
-$tech = Join-Path $dataRoot 'Model/model_info.csv'
+$install = (Resolve-Path .).Path
+$provider = Join-Path $install 'gds2geo'
+$gmshDir = Join-Path $install 'tools/gmsh'
 $env:GDS2GEO_GMSH_EXECUTABLE = Join-Path $gmshDir 'gmsh.exe'
+$env:GDS2GEO_GMSH_LIBRARY = Join-Path $gmshDir 'gmsh-4.11.dll'
 $env:PATH = $gmshDir + [IO.Path]::PathSeparator + $env:PATH
-& $geo --version
-& $mesh --version
-& $editor --version
-& $detector --version
-& $healer --version
+$work = Join-Path ([IO.Path]::GetTempPath()) ('gds2geo-1.4-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $work | Out-Null
+Copy-Item -LiteralPath (Join-Path $install 'backend/mdbms/data') -Destination $work -Recurse
+$lib = Join-Path $work 'data/materials.json'
+& "$provider/gds2geo.exe" --gds "$install/demo/demo2/model.gds" --tech "$install/demo/demo2/model_info.csv" --target em --output-dir "$work/em_geo" --mapping-name model_em_mapping.json --materials-library $lib
+if ($LASTEXITCODE) { throw "gds2geo exit $LASTEXITCODE" }
+& "$provider/geo2msh.exe" --target em --geo "$work/em_geo/model_em.geo" --mapping "$work/em_geo/model_em_mapping.json" --output-dir "$work/em_msh" --runtime-dir "$work/logs"
+if ($LASTEXITCODE) { throw "geo2msh exit $LASTEXITCODE" }
+& "$provider/mshcheck.exe" --input "$work/em_msh/model_em.msh" --check all --compact --output "$work/check/detection.json"
+if ($LASTEXITCODE) { throw "mshcheck exit $LASTEXITCODE" }
+& "$install/backend/mdbms/mdbms.exe" query --materials-library $lib
 ```
 
-`$moduleRoot`、`$dataRoot` 必须是绝对路径。上述 PATH 变更只影响当前 PowerShell 及其子进程。显式 CLI 的相对路径按工作目录解释，平台接入统一传绝对路径。数据目录需可写，安装目录可以只读。
+## 九个注册阶段
 
-Qt 原生桌面程序使用参数数组，并在启动前设置子进程环境，例如：
+| 阶段 | 输入 | 本阶段在 `Result/gds2geo/<阶段>/` 生成 |
+| --- | --- | --- |
+| `em_geo`、`thermal_geo` | `Model/model.gds`、`Model/model_info.csv`、共享材料库绝对路径 | 各自的 `model_em.geo` 或 `model_thermal.geo` 及同目标的 `model_*_mapping.json` |
+| `em_msh`、`thermal_msh` | 前一阶段的 GEO 和 mapping | 各自的 `model_em.msh` 或 `model_thermal.msh` |
+| `geoedit`（可选） | `Model/geoedit/model.geo`、`Model/geoedit/mapping.json`、`Model/geoedit_request.json` | `model.geo`、`mapping.json` |
+| `mshcheck`（可选） | `Model/mshfix/input.msh` | `detection.json` |
+| `mshfix_plan`（可选） | `Model/mshfix/input.geo`、同目录 `input.msh` 与检测报告 | `plan.json` |
+| `mshfix_heal`（可选） | 同一源 GEO/MSH、检测报告、可执行计划 | `healed.msh`、`healing_report.json` |
+| `mshfix_verify`（可选） | 原 MSH、修复 MSH、修复报告；本模板还传入原检测和计划 | `verification.json` |
 
-```cpp
-// moduleRoot 和 dataRoot 是宿主已确认的绝对路径。
-const QString gmshDir = QDir(moduleRoot).filePath("tools/gmsh");
-const QString moduleDir = QDir(moduleRoot).filePath("gds2geo");
-QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-env.insert("PATH", QDir::toNativeSeparators(gmshDir) + QDir::listSeparator()
-                   + env.value("PATH"));
-env.insert("GDS2GEO_GMSH_EXECUTABLE", QDir(gmshDir).filePath("gmsh.exe"));
-QProcess process;
-process.setProcessEnvironment(env);
-process.setWorkingDirectory(dataRoot);
-process.setProgram(QDir(moduleDir).filePath("mshfix.exe"));
-process.setArguments({"capabilities", "--json"});
-process.start();
-// 通过 readyReadStandardOutput / readyReadStandardError 持续读取输出；
-// 通过 errorOccurred / finished 检查启动状态、exitStatus 与 exitCode。
-```
+Qt 宿主按所选目标和终点调度相应阶段。注册 1.4.0 时将消费方 API 窗口、路由、平台 `publishes` 和材料读取器一起更新。生成 EM/thermal 的两个阶段都需要覆盖值 `--materials-library`。先确认其路径是存在、可写、位于目标输出目录之外的 schema 2 材料库，再提交任务。在 `allowedArgs` 白名单中将此绝对路径绑定给 `{override:--materials-library}`。宿主按规范把相邻的选项和值展开为两个 argv 项。平台缺此绑定时先报告配置错误。六个运行组合为单 EM、单热、双目标，各自可到 GEO 或 MSH。两侧生成与读取必须绑定同一份全局材料库。
 
-不要拼接 `cmd /c` 命令字符串。宿主持续读取 stdout/stderr，记录进程状态及退出码；取消时管理完整子进程树。MSH 修复工具还会启动检测器。
+上述必填覆盖是宿主的接入约束。`capabilities.stageInvocation.requiredOverrides` 是扩展元数据，宿主需自行实现调用前拒绝缺失覆盖、文件不存在及库目录不可写，并确保库文件和归档锁可写。仅按通用 schema 注册而跳过该预检，会在省略参数时走本地材料三件套；这一输出拥有独立材料 ID。双目标优先用 manifest 的 `nativeBothCalls`，每条 `--target both` 一次发布两侧对应结果。如按两个单目标独立调用，先预检两侧，串行使用共享库，待两侧全部通过后成组接收。后侧失败时，前一进程已经发布的结果仍存在。网格尺寸可通过 `--mesh-size` 覆盖；`--settings FILE` 指定设置时按工作目录解析，未指定时查每目标 GEO 同目录 `geo2msh_settings.json`，缺省使用自动尺寸。
 
-## 2. 几何和网格主接口
+成功后将 MSH、目标 mapping 与对应材料库身份一并登记。用 MSH 元素块的 `(entityDim,entityTag)` 查 mapping 的 `(dimension,id)`，再按 `materialId` 查 materials 的 `id`。GEO 的 `dim` 与 MSH 的 `$GDS2GEOUnits` 给出米每坐标单位，mapping 的数值 thickness 乘 `dim` 得米。API 6 的 GEOEDIT 阶段预检输入 mapping 为 schema 2。兼容的独立调用也接受 schema 1，写出时保持输入版本。GEOEDIT 读写 GEO 与 mapping 两件，输出点/线/面变动后按新实体重建相关源或边界选择。新旧目录接口与独立本地三件套适用范围见完整交付的命令和材料说明。
 
-六个请求组合仍由 manifest `capabilities.executionProfiles` 指定。`prepared` 表示停在几何，`mesh` 表示生成几何后继续网格；`both` 调用使用原生双目标入口，不再重复执行两个单目标。已有独立合格几何包可直接网格化。
+检测退出 0 表示完成。MSHCHECK 检查二维 Tri3 及其共边连通网络。按报告内 `issues`、`issueCount`、连通状态和分量数判断质量。体—面共形由 GEO2MSH 的专项审计或独立的体面核对验证。涉及修复时，保持源路径及字节不变，先确认计划有受支持的操作，再执行并核验独立验证报告。无须修改时沿用原 MSH。交付版修复器支持已限定的 MSH 4.1 线性混合网格和四面体保全，支持范围由 `mshfix capabilities --json` 给出。重网格后重新核实材料绑定和原源/端口/边界选取。
 
-### 2.1 单目标几何
+## 命令行与依赖
 
-```powershell
-& $geo --gds $gds --tech $tech --target em --output-dir "$result/em_geo"
-if ($LASTEXITCODE -ne 0) { throw 'EM geometry failed' }
-```
+主程序均为 1.4.0，检测程序 0.26.0，修复程序 1.14.0。诊断与处理见同目录 `ERROR_CODES.md`。全部公开参数由打包程序从实际 EXE 的帮助生成并附在本文末尾。材料管理使用 `mdbms query/add/update/delete --materials-library FILE`，相对路径按进程工作目录解释。拟合为独立的 `mdbms fit --input FILE`。等效物性匹配采用便携库内未归档定义，保留跨项目 ID，库内既有归档 ID 继续占位。遇到并发锁冲突时待前一操作结束后重试。
 
-```powershell
-& $geo --gds $gds --tech $tech --target thermal --output-dir "$result/thermal_geo"
-if ($LASTEXITCODE -ne 0) { throw 'Thermal geometry failed' }
-```
+例如，随附 demo3 的 ZrN 含四项常数物性。其两个目标和五面参考均应按各自 mapping 的材料 ID 查对应的登记后库。参考件使用 `demo/demo3/reference/data/materials.json`，其中该定义的热导率为 20 W/(m·K)、比热为 384 J/(kg·K)。根部的库和归档是登记前的运行种子。
 
-两者必填 `--gds FILE --tech FILE --target em|thermal --output-dir DIR`。可用 `--geo-name NAME.geo` 改主名，默认分别为 `model_em.geo`、`model_thermal.geo`，JSON 自动同主名。单目录只放一套独立几何包；文件名需以小写 `.geo` 结尾，不使用 `matdb.geo` 或 Windows 设备名。
+主程序静态集成 MATDB core（项目 0.1.0）、CLI11（37bb6edc）、nlohmann/json（55f93686）、Clipper2（21ebba05）。完整交付附第三方许可证、Gmsh 鸣谢和 4.11.1 源码压缩包。
 
-本平台 profile 使用 CSV：`Height/Thickness` 按 mm 输入。原生 CLI 还支持既有 XTF 子集，长度按 XTF 声明；需要使用时应由宿主显式更改输入合同。热直出可选 `--top-cell NAME`、`--matdb FILE`、`--stack-mode strict-slots|embedded-top`；CSV 要求 `strict-slots`。EM 和 both 使用默认源模型选项。直出几何**不接受 `--runtime-dir`**，内部工作使用系统临时目录，诊断由进程输出提供。
+## 实际程序的 CLI 帮助
 
-### 2.2 双目标几何
-
-```powershell
-& $geo --gds $gds --tech $tech --target both --em-output-dir "$result/em_geo" --thermal-output-dir "$result/thermal_geo"
-if ($LASTEXITCODE -ne 0) { throw 'Both geometries failed' }
-```
-
-两侧输出目录均必填且须分开，不与单目标 `--output-dir` 混用。可分别指定 `--em-geo-name NAME.geo`、`--thermal-geo-name NAME.geo`；双目标不使用 `--geo-name`。源模型只建立一次，两个几何包完整核验后成组发布。
-
-### 2.3 单目标网格
-
-```powershell
-& $mesh --runtime-dir $runtime --target em --input-dir "$result/em_geo" --output-dir "$result/em_msh"
-if ($LASTEXITCODE -ne 0) { throw 'EM mesh failed' }
-```
-
-```powershell
-& $mesh --runtime-dir $runtime --target thermal --input-dir "$result/thermal_geo" --output-dir "$result/thermal_msh"
-if ($LASTEXITCODE -ne 0) { throw 'Thermal mesh failed' }
-```
-
-必填 `--target em|thermal --input-dir DIR --output-dir DIR`；平台应同时指定 `--runtime-dir`，将日志与工作暂存写入可写的 `Result/logs/gds2geo/`，避免使用 EXE 旁的旧默认目录。源模型 GDS/CSV 不参与这一步；GEO、同主名 JSON 和 MATDB 必须一起交接。目标身份、文件摘要、单位与材料不匹配时拒绝。
-
-### 2.4 双目标网格
-
-```powershell
-& $mesh --runtime-dir $runtime --target both --em-input-dir "$result/em_geo" --thermal-input-dir "$result/thermal_geo" --em-output-dir "$result/em_msh" --thermal-output-dir "$result/thermal_msh"
-if ($LASTEXITCODE -ne 0) { throw 'Both meshes failed' }
-```
-
-四个目录参数都必填，不与 `--input-dir/--output-dir` 混用。两套输入先同时核验，再执行网格化并成组发布。各输出目录与任一输入、另一输出不得重合或互为父子目录。
-
-| 阶段目录 | 默认正式文件 |
-| --- | --- |
-| `Result/gds2geo/em_geo/` | `model_em.geo`、`model_em.json`、`matdb.json` |
-| `Result/gds2geo/thermal_geo/` | `model_thermal.geo`、`model_thermal.json`、`matdb.json` |
-| `Result/gds2geo/em_msh/` | `model_em.msh`、`matdb.json` |
-| `Result/gds2geo/thermal_msh/` | `model_thermal.msh`、`matdb.json` |
-
-每目标材料库只与本目标、本次成功输出配套；不存在强制 `.msh.json` 回执。正常退出 0 后才读取全部正式件。含旧回执或残缺正式件的输出目录应保留，另选空目录。失败时保留原包及恢复证据，不预删旧结果强行重试。
-
-### 2.5 热边界/源选区导出
-
-```powershell
-& $mesh export-thermal-entities --mesh "$result/thermal_msh/model_thermal.msh" --out "$result/thermal_selection.json"
-if ($LASTEXITCODE -ne 0) { throw 'Thermal selection export failed' }
-```
-
-必填 `--mesh FILE --out FILE`；可重复 `--source-entity ID` 选择材料体，`--source-surface-entity ID` 选择真实材料薄面。可选 `--matdb FILE`，默认读取网格同目录材料库；`--unit nm|um|mm|m` 是显式单位断言，有 dim 时必须一致，无声明的历史网格按既有 mm 默认或显式单位处理。此子命令不传网格阶段的 `--runtime-dir`。自动读取 dim；选区 JSON `mesh.dim` 保留比例，`planeZMm` 仍以 mm 表示。
-
-## 3. GEOEDIT 编辑接口
-
-```powershell
-& $editor --input-dir "$result/em_geo" --output-dir "$result/em_geo_edited" --request "$dataRoot/Model/add_point.json"
-if ($LASTEXITCODE -ne 0) { throw 'Geometry edit failed' }
-& $mesh --runtime-dir $runtime --target em --input-dir "$result/em_geo_edited" --output-dir "$result/em_msh_edited"
-if ($LASTEXITCODE -ne 0) { throw 'Edited geometry meshing failed' }
-```
-
-只有三个业务参数且均必填：`--input-dir DIR --output-dir DIR --request FILE`。输出目录同输入表示原位更新，不同表示另存。累计编辑时读取上次保存的输出三件。新增点、线、面的请求格式分别为：
-
-```json
-{"requestVersion":1,"operation":"add-point","point":{"x":10,"y":20,"z":0}}
-```
-
-```json
-{"requestVersion":1,"operation":"add-line","start":{"x":0,"y":0,"z":0},"end":{"x":10,"y":0,"z":0}}
-```
-
-```json
-{"requestVersion":1,"operation":"add-surface","vertices":[{"x":0,"y":0,"z":0},{"x":10,"y":0,"z":0},{"x":10,"y":20,"z":0},{"x":0,"y":20,"z":0}]}
-```
-
-这些是格式示例，坐标须换成实际目标位置；全部沿用输入 GEO 的尺度。请求上限 1 MiB，拒绝未知字段、重复键、非有限坐标和非法类型；不传额外 `unit`、`target`、实体 ID 或吸附参数。点自动判断已有点/边/面/体/自由位置；线端点必须不同，不吸附、不延伸；新增面必须是非退化、无自交、单外环无孔的平面多边形，可为倾斜面，末点自动连首点。
-
-真正切断面/体时产生独立实体；否则按实际拓扑嵌入。跨界、交点、重叠及自由部分按几何关系保留。普通新增几何不自动赋材料；原材料面/体分割后的子实体继承归属，MATDB 原字节保持。实体编号可能变化，应从结果重新读取绑定。
-
-输入仅限本模块完整配套 schema 2/3/4 模型，不是任意第三方 GEO/STEP 导入。输出仍为同名 GEO、同主名 JSON、MATDB 三件；编辑模型为 schema 4，含新增面时 `geometryEdits.version=3`。GEO2MSH 直接剖分实际保存的 GEO，配套 JSON/MATDB 仍不可省略。GEOEDIT 没有 `--runtime-dir` 参数，私有工作目录位于系统临时目录；保存过程在指定输出目录可能暂存 `.geoedit-transaction.json` 及备份，均不写安装目录。成功会清理，异常时保留并在下次相同输出目录调用时恢复，不要手动删除。数值关系无法可靠判定时会拒绝编辑并保留原包。
-
-## 4. MSH 检测和修复
-
-### 4.1 检测
-
-```powershell
-$checkDir = Join-Path $result 'mesh_check'
-New-Item -ItemType Directory -Force -Path $checkDir | Out-Null
-& $detector "$result/em_msh/model_em.msh" --output "$checkDir/detection.json" --compact
-if ($LASTEXITCODE -ne 0) { throw 'Mesh detection failed' }
-$check = Get-Content -LiteralPath "$checkDir/detection.json" -Raw | ConvertFrom-Json
-if (-not $check.success) { throw 'Detection JSON is not successful' }
-$check.summary | Select-Object issueCount, topologyIssueCount
-```
-
-必填位置参数 `<input.msh>`。全部可选参数：`-o/--output FILE`（默认 JSON 到 stdout）、`--annotated-msh FILE`（另生成 MSH/OPT 高亮副本）、`--abs-tol NUMBER`（默认 `1e-12`，有限正数）、`--rel-tol NUMBER`（默认 `1e-9`，有限非负数乘模型对角线）、`--compact`、`-h/--help`、`--version`。
-
-输入支持 MSH 2.2/4.1 ASCII，检测对象是 Tri3 表面。**退出 0 只表示检测完成**，还须读取 `summary.issueCount` 和 `summary.topologyIssueCount`。成功检测 JSON schema 为 `1.5`；NodeTag/ElementTag 使用十进制字符串，避免经过浮点数丢失精度。高亮文件只是辅助显示副本，不是修复结果。
-
-### 4.2 修复的独立调用
-
-当前修复输入须是配对的 GEO、受支持 MSH 和检测报告；MSH 只能含 Point1/Line2/Tri3，不能含 Tet4 或 `$GDS2GEOUnits`。不要删除新网格的单位声明来绕过限制。使用随交付的受支持修复案例验证接入，不能把前节新输出直接接入以下流程。
+### gds2geo
 
 ```text
-mshfix plan --geo FILE --source-msh FILE --detection FILE --output PLAN --detector EXE
-mshfix heal --geo FILE --source-msh FILE --detection FILE --plan PLAN --output MSH --report REPORT --detector EXE
-mshfix verify --source-msh FILE --healed-msh MSH --detection FILE --plan PLAN --healing-report REPORT --report VERIFICATION --detector EXE
-mshfix capabilities --json
+Generate geometry from GDS + CSV/XTF. Target material trios require Gmsh 4.11.1
+for final CAD entity evaluation. Use --gds FILE --tech FILE --target em|thermal
+--output-dir DIR [--geo-name NAME.geo]. DIR receives the target GEO, a material
+mapping (default mapping.json) and materials.json; no model JSON is required.
+With CSV input, --materials-library FILE registers the materials in an existing
+portable library and publishes GEO and the mapping in each target directory. Use
+--legacy-materials for the historical target GEO/JSON/matdb.json output without
+CAD evaluation. With --target both, specify --em-output-dir A
+--thermal-output-dir B to generate one source and publish a complete package in
+each directory. Omit --target for the exact source package (model.geo,
+model.json and matdb.json). Target GEO coordinates use the GDS user unit (dim in
+the header is meters per GEO unit). The exact source model uses mm. CSV
+Height/Thickness are mm; XTF uses Config.LengthUnit and GDS uses its own DBU.
+With no arguments, read model.gds and exactly one of model_info.csv or
+model_info.xtf in input_path and write under output_path/source. Set both paths
+in gds2geo_setting.json beside this executable or in DATA/Setting/ (keep exactly
+one); relative paths start at the executable directory. Without settings, use
+input/ and output/. Explicit input paths bypass settings.
+
+
+gds2geo [OPTIONS]
+
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+          --version           Display program version information and exit
+          --runtime-dir TEXT  Source-only runtime directory relative to cwd for logs and work
+                              staging
+          --legacy-materials Excludes: --materials-library --mapping-name --em-mapping-name --thermal-mapping-name 
+                              Compatibility target output: GEO + model JSON + matdb.json
+                              instead of the material trio
+          --gds TEXT REQUIRED Input GDSII Stream file
+          --tech TEXT REQUIRED 
+                              One .csv or .xtf technology file
+          --output-dir TEXT Excludes: --em-output-dir --thermal-output-dir 
+                              Source or single target: final package directory
+          --target TEXT:{em,thermal,both} 
+                              Select em, thermal or both
+          --materials-library TEXT Needs: --target Excludes: --legacy-materials 
+                              For CSV target generation: existing portable materials.json,
+                              relative to cwd
+          --geo-name TEXT Needs: --target 
+                              Target GEO filename (default model_em.geo for em or
+                              model_thermal.geo for thermal)
+          --mapping-name TEXT Needs: --target Excludes: --legacy-materials 
+                              CSV single-target mapping filename in --output-dir (default
+                              mapping.json)
+          --em-mapping-name TEXT Needs: --target Excludes: --legacy-materials 
+                              CSV both: mapping filename in --em-output-dir (default
+                              mapping.json)
+          --thermal-mapping-name TEXT Needs: --target Excludes: --legacy-materials 
+                              CSV both: mapping filename in --thermal-output-dir (default
+                              mapping.json)
+          --em-output-dir TEXT Needs: --thermal-output-dir Excludes: --output-dir 
+                              Both: final EM package directory
+          --thermal-output-dir TEXT Needs: --em-output-dir Excludes: --output-dir 
+                              Both: final thermal package directory
+          --em-geo-name TEXT  Both: EM filename (default model_em.geo)
+          --thermal-geo-name TEXT 
+                              Both: thermal filename (default model_thermal.geo)
+          --top-cell TEXT     Source or thermal: GDS root cell (default: unique top cell)
+          --matdb TEXT        Source or thermal: native MATDB seed with matching source Volume
+                              IDs; preserves properties and Surface definitions
+          --stack-mode TEXT:{strict-slots,embedded-top} 
+                              Source or thermal: XTF placement strict-slots (default) or
+                              embedded-top; CSV requires strict-slots
 ```
 
-`FILE/PLAN/MSH/REPORT/VERIFICATION/EXE` 替换为绝对路径；`--detector` 显式指向本包 `mshcheck.exe`。输出使用 `Result/gds2geo/` 下每轮独立的可写目录，预先创建目录，不覆盖输入。
-
-| 命令 | 必填业务参数 | 可选业务参数 |
-| --- | --- | --- |
-| `plan` | `--geo --source-msh --detection --output` | `--detector`、`--keep-temp` |
-| `heal` | `--geo --source-msh --detection --plan --output --report` | `--detector`、`--keep-temp`、`--mesh-size-factor NUMBER`（默认 1，有限正数）、可重复 `--set-number NAME=VALUE` |
-| `verify` | `--source-msh --healed-msh --detection --plan --healing-report --report` | `--detector` |
-| `capabilities` | `--json` | 无 |
-
-先检测，再生成计划。计划 schema `1.5`；若 `cadNormalization.status` 或任一 action 的 `repairability` 为 `unsupported`，停止并显示原因。原样传递计划，不删除问题项、篡改 hash 或自行指定策略绕过检查。若没有待连接 action、`cadNormalization.hasChanges=false` 且 `meshRegeneration.required=false`，报告无需修复并保留原网格；此时显式调用 heal 返回 `2 / no_connect_actions`。
-
-修复成功输出 MSH **2.2 ASCII**，节点和单元编号各连续为 `1..count`；修复报告 schema `1.4`。随后独立 verify 必须退出 0，验证 JSON `success=true`、两个问题计数为 0 且验证门通过，宿主才登记修复结果有效。verify 失败不会回滚已经发布的 mesh/report。无操作分支保留原格式，不代表完成 MSH 2.2 转换。
-
-`heal` 正常 stdout 是 schema `1.0` JSON，完整报告另存；verify 报告 schema `1.4`，capabilities schema `1.4`。统一错误处理可输出 schema `1.0` 的 `success:false` 及 `error.code/message/exitCode`，但这不是 QS stderr 协议。缺 DLL、启动失败或崩溃时不保证产生 JSON。保持输入、检测器及所有报告原样，搬动源文件或更换检测器后重新检测和计划。
-
-## 5. dim、实体与下游接入
-
-`dim` 是每个坐标单位对应的米数，有限且为正。**物理长度（米）= 坐标长度 × dim**。GDS `UNITS=(a,b)` 得 `dim=b/a`；GEO 头部为 `// dim = ...`，模型 JSON 为 `coordinates.dim`。例如 `dim=1e-6` 表示坐标按 μm 解释。新 MSH 4.1 的节点、实体和包围盒保持对应 GEO 尺度，写入：
+### geo2msh
 
 ```text
-$GDS2GEOUnits
-version = 1
-dim = 1e-6
-$EndGDS2GEOUnits
+--target em|thermal with --geo and --output-dir meshes one target. Use --mapping
+for an explicit JSON path or place mapping.json beside the GEO. File paths are
+absolute or relative to the working directory. Only the MSH is published; use
+--msh-name to override model_em.msh or model_thermal.msh. --target both uses
+--em-geo and --thermal-geo with matching output directory, mapping and name
+options. The directory-based prepared package entry points remain available.
+Without --target, the following legacy dual-bundle behavior is retained.
+Generate thermal prism and electromagnetic tetrahedral meshes (compatibility
+entry) from a persistent GDS2GEO geometry bundle using Gmsh 4.11.1. Input files:
+model.geo, matdb.json and model.mesh.json. No GDS, CSV or other target files are
+read. Mesh optimization, smoothing and shape-quality thresholds are disabled by
+the automatic preparation profile; structural validation remains enabled. With
+no arguments, use gds2geo_setting.json beside this executable or in
+DATA/Setting/ (keep exactly one; relative paths start at the executable
+directory; without settings: output/): read and write output_path for the legacy
+bundle. Outputs: model_thermal.msh, model_em.msh and model.msh.json. Each
+independent result directory receives matdb.json.
+
+
+geo2msh [OPTIONS] [SUBCOMMANDS]
+
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+          --version           Display program version information and exit
+          --runtime-dir TEXT  Runtime directory (relative to cwd); redirects logs and work
+                              staging; process exclusion creates no lock files
+          --input-dir TEXT:DIR Excludes: --em-input-dir --thermal-input-dir --em-output-dir --thermal-output-dir 
+                              Prepared package directory for --target em or thermal; default
+                              configured output_path in legacy mode
+          --output-dir TEXT Excludes: --em-input-dir --thermal-input-dir --em-output-dir --thermal-output-dir 
+                              Mesh destination required for --target em or thermal; default
+                              input directory in legacy mode
+          --mesh-size FLOAT:POSITIVE 
+                              Maximum target size in GEO units; overrides settings max; default
+                              half the smallest C main-width estimate or V transverse size (no
+                              C/V: longest extent / 12)
+          --settings TEXT     File inputs and material trio --target only: JSON path relative
+                              to cwd; otherwise check geo2msh_settings.json beside each input
+                              GEO. mesh_size.max is optional (default half the smallest C
+                              main-width estimate or V transverse size; no C/V: longest extent
+                              / 12), max_min_ratio defaults to 10; min=max/ratio. Lengths use
+                              GEO units (meters=length*dim); ratio>=1 sets target bounds, not a
+                              guaranteed element-size ratio. Explicit settings replace
+                              automatic settings; both applies one explicit file to both
+                              targets
+          --target TEXT:{em,thermal,both} 
+                              Prepared target request: em, thermal or both
+          --em-input-dir TEXT Needs: --target Excludes: --input-dir --output-dir 
+                              Both: prepared EM geometry package
+          --thermal-input-dir TEXT Needs: --target Excludes: --input-dir --output-dir 
+                              Both: prepared thermal geometry package
+          --em-output-dir TEXT Needs: --target Excludes: --input-dir --output-dir 
+                              Both: final EM mesh directory
+          --thermal-output-dir TEXT Needs: --target Excludes: --input-dir --output-dir 
+                              Both: final thermal mesh directory
+          --geo TEXT          Input GEO file path
+          --mapping TEXT      Mapping JSON path; defaults to mapping.json beside the GEO
+          --msh-name TEXT     Output filename ending in .msh; defaults by target
+          --em-geo TEXT       Input GEO file path
+          --em-mapping TEXT   Mapping JSON path; defaults to mapping.json beside the GEO
+          --em-msh-name TEXT  Output filename ending in .msh; defaults by target
+          --thermal-geo TEXT  Input GEO file path
+          --thermal-mapping TEXT 
+                              Mapping JSON path; defaults to mapping.json beside the GEO
+          --thermal-msh-name TEXT 
+                              Output filename ending in .msh; defaults by target
+
+SUBCOMMANDS:
+  export-thermal-entities     Export top/bottom boundary selections and explicitly selected
+                              material source entities
 ```
 
-该段正常在 `$EndMeshFormat` 后，Gmsh 另存可能移到文件末尾；消费者需支持两种位置。版本号只属于单位扩展段，不是 MSH/schema 版本。拒绝重复、非法、未知版本及不一致的声明。Gmsh 不自动按 dim 缩放；使用 Gmsh 另存时以 `-save_all` 保留未分组低维单元。历史 schema 2 几何仍为 mm，新网格声明 `dim=0.001`；无声明的历史 MSH 只能按其明确合同解释，不从坐标大小猜测单位。
+### geoedit
 
-MSH 保留 dimensions 0/1/2/3、Point1/Line2/Tri3/Tet4、带方向直接边界及原生节点分类。允许未分组 CAD 实体和未被单元引用的原生节点；所有单元引用必须有效。**CAD Line2 不是激励线或端口**：求解器按维度和 Physical/MATDB 选取求解单元；端口由宿主的 `source_em.json` 明确定义并绑定具体网格，不能把所有一维单元自动当成激励，也不能仅因存在 CAD Line2 拒绝整个模型。不得通过删除线单元或补假材料代替正确的消费端适配。
+```text
+Edit GEO points, straight lines or planar surfaces. Use --geo, --request,
+--output-geo and --output-mapping for a batch edit without a material library.
+Use the same paths to update in place. Coordinates use the input GEO's dim. The
+compatibility mode uses --input-dir, --request and --output-dir.
 
-编辑/重新剖分后，实体、节点、单元 ID 不保证稳定。`source_em.json` 的 meshFile、meshSha256、端口 triangleIds，以及热边界的 surface_ids，必须针对新网格重建。普通编辑面不天然具有唯一材料，也不自动成为热边界条件。
 
-平台导入、显示、编辑和求解模块应读取 dim，并在自己的单位边界只换算一次。既有端口请求/绑定接口及 `planeZMm` 保持 mm 语义。MSH 的单位扩展不改变 MATDB 厚度/物性的各自单位。API 5 本身不保证阻断旧消费者，宿主应更新接受条件并验证消费逻辑后启用新单位合同。
+geoedit [OPTIONS]
 
-## 6. 平台路由、验证与边界
 
-manifest 的 `stages[]` 现在注册 **9 个阶段**，五个 EXE 均有正式 stage；原四阶段、六 profiles 和两个 nativeBothCalls 原样保留。新增的五阶段由宿主按需选择，不加入原六 profiles。`optional:true` 不能代替平台注册或输入门控。接收方须把选定 stage 接入平台路由与用户动作，在该分支校验输入并创建输出父目录，再按 `argsTemplate` 展开绝对路径调用。`capabilities.auxiliaryCommands` 保留兼容说明，`registeredStages` 指向正式阶段。
+OPTIONS:
+  -h,     --help              Print this help message and exit
+          --version           Display program version information and exit
+          --input-dir TEXT    Compatibility: input geometry package directory
+          --output-dir TEXT   Compatibility: output geometry package directory
+          --geo TEXT          Input GEO file path
+          --mapping TEXT      Input mapping JSON path; defaults to mapping.json beside the GEO
+          --output-geo TEXT   Full output GEO path, including filename
+          --output-mapping TEXT 
+                              Full output mapping JSON path, including filename
+          --request TEXT REQUIRED 
+                              Request JSON file path; version 1 with a points, lines or
+                              surfaces array in file mode
+```
 
-| 新阶段 | 固定输入（相对 dataRoot） | 输出（相对 `Result/gds2geo/`） |
-| --- | --- | --- |
-| `geoedit` | `Model/geoedit/model.geo`、`model.json`、`matdb.json` 和 `Model/geoedit_request.json` | `geoedit/model.geo`、`model.json`、`matdb.json` |
-| `mshcheck` | `Model/mshfix/input.msh` | `mshcheck/detection.json` |
-| `mshfix_plan` | `Model/mshfix/input.geo`、`input.msh` 和前述 detection | `mshfix_plan/plan.json` |
-| `mshfix_heal` | 同一 GEO/MSH、detection、plan | `mshfix_heal/healed.msh`、`healing_report.json` |
-| `mshfix_verify` | 同一源 MSH、detection、plan、healed MSH、healing report | `mshfix_verify/verification.json` |
+### mshcheck
 
-`geoedit` 输入必须是原生有效的完整同名三件包；准备时用 `gds2geo --target em|thermal --geo-name model.geo` 生成，不要直接重命名受摘要/文件名约束的现有包。点、线、面由 request 的 operation 选择。`mshcheck` 也可单独选用；其固定目录名不意味着一定要修复。
+```text
+Usage: mshcheck --input <input.msh> [options]
+       mshcheck <input.msh> [options] (compatible positional input)
 
-修复依赖由 `consumesInternal` / `producesInternal` 声明：检测 → 计划 → 修复 → 验证。宿主必须在计划后检查 unsupported 和可执行动作；无改动计划保留原网格并跳过 heal。检测退出 0 只代表完成，仍要读取问题计数；heal 成功后仅在 verify 正常退出 0、success=true、两类问题计数为 0 且全部 validationGates 通过后接收结果。检测与修复全过程须使用同一源 MSH **绝对路径及字节**，报告同时绑定路径、哈希和检测器。
+Options:
+  --input <file>      Read one input MSH; do not combine with positional input
+  --check <mode>      mesh, connectivity, or all (default); one input read
+  -o, --output <file>  Write versioned JSON to a file (default: stdout)
+  --annotated-msh <file>
+                       Write a highlighted MSH copy and <file>.opt
+                       mesh/all only; highlights mesh issues, not graph components
+  --abs-tol <value>    Absolute geometric tolerance (default: 1e-12)
+  --rel-tol <value>    Relative tolerance times model diagonal (default: 1e-9)
+  --compact            Write compact JSON
+  -h, --help           Show this help
+  --version            Show program version
 
-`capabilities.stageInvocation.requiredInputs` 列出每阶段所需文件，acceptance 列出验收条件；这是补充接入说明，不是宣称 task_layer 已支持新的门控字段。原全局 GDS/CSV consumed/dependencies 保持兼容，平台须按选中分支检查输入，不把所有辅助输入设成原流程的统一前置条件。产物 ref/path/schema 在标准 `artifacts.produced` 中声明，所有修复子命令均显式指定 `{moduleDir}/mshcheck.exe`。普通带 dim 网格仍不可直接进入原版 mshfix。
+Windows portable mode (no arguments):
+  Optional config:     DATA/Setting/detector.ini beside the EXE
+  Default input:       DATA/Model/model.msh beside the EXE
+  Outputs:             DATA/Result beside the EXE
+  run.log is replaced when DATA/Result is writable and its path is safe.
 
-实际 task_layer 注册、路由与求解全链需要平台侧验收；本包提供 schema 和本地按模板调用验证，不把它等同于平台联调通过。
+Exit code 0 means detection completed, including when issues were found.
+Inspect checks and connectivity.status; unavailable means no graph was produced.
+Nonzero exit codes are reserved for argument, processing, or output errors.
+Missing parent directories for file outputs are created automatically.
+```
 
-模块只写阶段结果，不写 `Model/`、`Setting/` 或平台 `Result/tasks/`。正式件发布沿用平台 `pipelines.json` 的 `publishes`；manifest 不添加 `publishTo`。发布时网格和 MATDB 必须属于同目标、同次成功生成。设置默认件、源/边界定义由平台和接收方维护，不由本模块凭空生成。
+### mshfix
 
-本次原字节随附既有独立案例包 `gds2geo_cases_20261112.zip` 与包外 `validation/` 验证材料；另按既有催收要求原字节附上冻结基线 `gds2geo_cases_20261107.zip`，该旧案例不代表 1.3.0 的单位协议。案例不放入模块安装目录。按新案例 README 运行，在可写 dataRoot 中复现几何、网格、编辑、检测及受支持修复路径，并检查对应预期工件/摘要。验证包含 manifest schema 校验、最终 ZIP 白名单/逐文件 SHA 核对、只读安装调用及依赖路径检查；具体完成项与结果以本次 validation 记录为准。
+```text
+mshfix 1.14.0
 
-模块级成功不等于接收平台或求解器全链验收。r2 接入发现的 CAD Line2 消费问题按本 README 提供消费端适配合同；本包不新增 `--no-1d`，不宣称 compact_em/thermal 已适配新 dim 或完成全链联调。
+Usage:
+  mshfix --geo FILE --source-msh FILE --output-dir DIR [--msh-name NAME.msh] [--detector EXE] [--keep-temp]
+  mshfix plan --geo FILE --source-msh FILE --detection FILE --output FILE [--detector EXE]
+  mshfix heal --geo FILE --source-msh FILE --detection FILE --plan FILE --output FILE --report FILE [options]
+  mshfix verify --source-msh FILE --healed-msh FILE --healing-report FILE --report FILE [--detector EXE] [--detection FILE --plan FILE]
+  mshfix capabilities --json
+  mshfix --version
 
-所有五个程序支持 `--help`、`--version`。GDS2GEO 的无参/无 target 源包入口、GEO2MSH 的无参/无 target 旧双包入口、MSH 工具的无参便携 DATA 模式均保留在代码中，但不作为本平台交付接口；不要双击 EXE 代替显式调用。常规和辅助命令的退出码、失败恢复见 [ERROR_CODES.md](ERROR_CODES.md)。
+Automatic mode detects, plans, heals and independently verifies before publishing.
+It uses sibling mshcheck.exe by default; paths are relative to the current directory.
+Missing output directories are created. No arguments retain the DATA/INI portable mode.
+
+Automatic output: --msh-name selects one ordinary filename (.msh, case-insensitive).
+Default: <source stem>_fixed.msh in output-dir. no_changes returns the source mesh.
+
+Automatic success keeps only the final MSH and mshfix_report.json by default.
+--keep-temp retains this run's detection, plan, verification and log files.
+Verify uses the embedded report context; optional detection/plan must match it.
+
+Automatic mode prints a concise English summary; failures go once to stderr.
+plan/heal/verify/capabilities and the no-argument portable mode retain JSON output.
+
+Heal options:
+  --detector EXE             mshcheck 0.26.0
+  --set-number NAME=VALUE    Override a GEO DefineNumber/ONELAB parameter (repeatable)
+  --mesh-size-factor VALUE   Positive Gmsh mesh size multiplier (default 1)
+  --keep-temp                Retain unique transactional work directories
+```
+
+### mdbms
+
+```text
+Usage:
+  mdbms query --materials-library <path> [--id <id> | --name <keyword>]
+  mdbms add --materials-library <path> --input <path>
+  mdbms update --materials-library <path> --id <id> --input <path>
+  mdbms delete --materials-library <path> --id <id>
+  mdbms fit --input <path>
+```
+
+### mshfix capabilities --json
+
+```text
+{"coordinateUnits":"dim-only output; dim-only and version=1 input; no assumed scale","crashRecovery":true,"decisionManifestSchemaVersion":"1.1","detector":{"acceptedChecks":["mesh","all"],"requiredCheck":"mesh","successSchemaVersion":"1.8","version":"0.26.0"},"dimensions":["surface","volume_boundary","tetrahedral_preservation"],"geometryKernels":["BuiltInLinear","OpenCASCADE","GEO"],"gmshVersion":"4.11.1","mixedVolumeCadRepair":"BuiltInLinear normalization or proved GEO surface remeshing","outputMesh":{"contiguousNumbering":true,"elementTypes":["point","line","triangle","tetrahedron"],"encoding":"ASCII","format":"2.2","formats":["2.2","4.1"],"linearOnly":true,"mixedFormat":"4.1"},"planSchemaVersion":"1.6","reportPublishedAsCommitMarker":true,"reportSchemaVersion":"1.6","schemaVersion":"1.6","sharedNodeTagVerification":true,"sourceMesh":{"elementTypes":["point","line","triangle","tetrahedron"],"encoding":"ASCII","formats":["2.2","4.1"],"linearOnly":true,"mixedRequiredFormat":"4.1","mixedRequiresCompleteEntitiesAndClassification":true},"strategies":["deduplicate_interface","fragment","merge","normalize_linear_topology","geo_remesh"],"tetrahedralOptimization":false,"tool":"mshfix","transactionalOutput":true,"validationGates":["input_hashes","detector_rerun","geo_baseline_semantics","cad_topology_repair","physical_groups","detector_postcheck","shared_nodetag_topology","no_unauthorized_component_merge","contiguous_msh22_numbering","output_parse","automatic_cad_normalization"],"verificationSchemaVersion":"1.6","version":"1.14.0"}
+```
