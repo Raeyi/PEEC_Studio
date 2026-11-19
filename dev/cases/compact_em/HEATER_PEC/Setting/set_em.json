@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 2,
+  "DIM": 1000000,
+  "Solver_SET": 0,
+  "FS": 1000000.0,
+  "FE": 2000000.0,
+  "N_FP": 2,
+  "GROUND_PLANE_ENABLED": 1,
+  "GROUND_PLANE_Z_METERS": 0,
+  "POST_PROCESSING": 1,
+  "POST_FIELD": 0,
+  "POST_PLOT_J": 1,
+  "POST_PLOT_QE": 1,
+  "POST_PLOT_VE": 1
+}

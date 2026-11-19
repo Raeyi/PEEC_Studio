@@ -1,0 +1,28 @@
+{
+  "meshFile": "model_em.msh",
+  "meshSha256": "08db0a81ac9b82c1aad8ab97247497a1ee9559f07431828bfd99ffb18f168bc7",
+  "ports": [
+    {
+      "positive": {
+        "triangleIds": [
+          239
+        ]
+      },
+      "negative": {
+        "groundPlane": true
+      },
+      "impedanceOhm": 50
+    },
+    {
+      "positive": {
+        "triangleIds": [
+          240
+        ]
+      },
+      "negative": {
+        "groundPlane": true
+      },
+      "impedanceOhm": 50
+    }
+  ]
+}

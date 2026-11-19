@@ -35,6 +35,10 @@ switch_scratch/
 # 已入库的验收产物（如 thermal/*/Result 的 op0/netlist/msh）已跟踪，不受影响；
 # 新产生的未跟踪文件不再出现在 git status。
 dev/cases/**/Result/
+# HEATER_PEC 算例的预生成上游工件（gds2geo mesh/mapping）是算例输入，需入库复跑；compact_em 运行产物仍忽略
+!dev/cases/compact_em/HEATER_PEC/Result/
+dev/cases/compact_em/HEATER_PEC/Result/*
+!dev/cases/compact_em/HEATER_PEC/Result/gds2geo/
 **/DATA/runtime/
 **/.peec-data.lock
 **/*.lock
