@@ -56,6 +56,24 @@ ALPS 运行配置初值（v2.5.0_rc2 重切，2026-11-13）：包内 `cases/` �
 
 （1.0.1 时代：boundary 字段内嵌于 source_thermal.json、无独立仿真设置文件；1.0.5 起按上表；1.0.6 起提取控制内嵌 source_thermal.json（schemaVersion 2），上表控制件行取消。1.0.5 的划分按用户最新指示实施，优先于 DATA_LAYOUT v1.3 上午的拆分文案。1.0.7 起 source 新增简化 schemaVersion 3（无 thermal 提取对象）、boundary 新增 schemaVersion 2（default adiabatic + boundaries，含内部面/对流）；程序按成对版本解析（2+1 或 3+2，错配 → 模块 exit 2）；最简单算例 = dev/cases/thermal/heater，**本目录 Model/ 初值即该标准（2026-11-06 起，vendor 案例包为准）**。）
 
+## 配置文件版本对应（随模块发版更新，2026-11-20 起强制）
+
+本目录的配置文件初值**跟着算法模块版本更新**——模块发新版时，案例包里的新版配置文件初值同步到本目录，并在下表记录对应版本。**模块发版集成时必须核对此表并同步更新配置文件 + 本表**，否则 UI 集成跑时会拿到旧配置文件（曾发生：compact_em 升 2.0.0 后 source_em.json 仍是旧版，2026-11-20 修正）。
+
+| 配置文件 | 对应模块版本 | 是否已更新到最新 | 同步日期 |
+|---|---|---|---|
+| Model/source_em.json | compact_em 2.0.0 | 是 | 2026-11-20 |
+| Setting/set_em.json | compact_em 2.0.0 | 是 | 2026-11-20 |
+| Model/source_thermal.json | thermal 2.0.1 | 是 | 2026-11-20 |
+| Model/boundary_thermal.json | thermal 2.0.1 | 是 | 2026-11-20 |
+| Model/thinfilm_thermal.json | thermal 2.0.1 | 是 | 2026-11-20 |
+| Setting/set_thermal.json | thermal 2.0.1 | 是 | 2026-11-20 |
+| Setting/ALPSRunner.json | alpsrunner 1.1.2 | 是（SHA 一致） | 2026-11-20 核对 |
+| Setting/alpsrunner.key | alpsrunner 1.1.2 | 是（SHA 一致） | 2026-11-20 核对 |
+| Result/thermal/alps/thermal.op0 | thermal 1.0.9 时代初值 | OP0 初值（非配置文件；案例自带 OP0 由平台导入覆写，不在此表同步范围） | — |
+
+> 配置文件跟着模块发版（在案例包 Model/Setting/mdbms/ 内），本目录是平台 UI 的初值模板。模块发新版时，必须把案例包里对应的配置文件初值同步到本目录并在本表登记版本；matdb.json / materials.json 等案例专属材料库不在此表（案例自带，非初值模板）。
+
 ## 使用流程
 
 **最简单算例（thermal 1.0.7 标准，无 GDS 流程）——初值即本目录 Model/（heater 标准）**：
