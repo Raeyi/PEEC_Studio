@@ -1,7 +1,48 @@
 # thermal 模块重打包请求日志（REPACK/thermal）
 
 > 本文件为长期滚动日志：每次重打包请求一轮，最新一轮在最上面。每轮固定三段：**问题清单 → 交付要求 → 回执**（E2E 结果 / 偏差 / 收口状态），回执写回即该轮关闭。
-> 关联活契约：`DATA_LAYOUT.md`（v1.7）/ `MODULE_MANIFEST_SPEC.md`（v1.4）；包内模块当前版本：**1.0.9（2026.11.12-native-1.0.9，apiVersion 8）**。ALPS 联动（工作点动态获取）见下第 4 轮与 `REPACK/alpsrunner.md`。
+> 关联活契约：`DATA_LAYOUT.md`（v1.8）/ `MODULE_MANIFEST_SPEC.md`（v1.4）；包内模块当前版本：**2.0.1（2026.11.20，apiVersion 10，docs_1.9 契约）**。ALPS 联动（工作点动态获取）见下第 4 轮与 `REPACK/alpsrunner.md`。
+
+## 第 6 轮（2026-11-20，thermal 2.0.1 docs_1.9 重打包 → 已集成收口）
+
+状态：**已收口（2026-11-20 平台侧集成）** —— 2.0.1（apiVersion 10）已收到并集成。本轮是 docs_1.9 契约的 thermal 重打包：3 EXE（ThermalExtract/ThermalSimulate/ThermalPostProcess）+ 新增 apply 阶段 + consumed 直指共享库 + 网格直读 Result/ + 网表去 publishTo。delivery-acceptance.json SHA256 逐件 6/6 MATCH（完整）。离线 E2E（extract→apply→post）全链 exit 0，vendor 回归声明逐字节验证一致。
+
+### 问题清单（docs_1.9 合规，平台侧提出）
+
+1. **材料库消费改共享库**：旧 1.0.9 硬消费 `Model/matdb.json`（schemaVersion 3，publisher 落位件）→ 改读共享库 `mdbms/materials.json`（schemaVersion 2）。EXE 重编译支持 sv2 解析（保留 sv3 解析供直接调用兼容，正式 manifest 只接受 sv2）。
+2. **网格直读 Result/**：旧 consumed `Model/model_thermal.msh` → 改直读 `Result/gds2geo/thermal_msh/model_thermal.msh`（无 publisher 落位）。
+3. **网表去 publishTo**：旧 1.0.9 extract 产 `ThermalNetList.sp` 带 `publishTo: Model/ThermalNetList.sp` → 2.0.1 拆为 extract 产基础网表 `ThermalCore.sp`（无 publishTo）+ apply 产最终网表 `Result/thermal/apply/ThermalNetList.sp`（无 publishTo，alpsrunner 经 {artifact:thermal/netlist.dc} 直读）。
+4. **新增 apply 阶段**：ThermalSimulate.exe 在基础网表上加边界/热源，产最终 ALPS 网表 + `thermal_apply_binding.json`（记最终网表指纹 `netlistSha256`）。
+5. **dataLayoutRevision 1.7 → 1.9**：revisionId `docs1.9-thermal-shared-materials-direct-mesh-20261120`。
+
+### 交付内容（vendor 2026-11-20 重打包）
+
+- 模块包 `thermal_Delivery_20261120_2.0.1_api10.zip`：3 EXE + manifest + README + ERROR_CODES + delivery-acceptance.json（6 件，SHA256 逐件 MATCH）。
+- 案例包 `case_thermal_20261120.zip`：`mdbms/materials.json`（3144 B，sv2，SiO2/HEATER/SiO2 三项）+ 网格挪到 `Result/gds2geo/thermal_msh/model_thermal.msh`（1,262,725 B）+ Model/source_thermal.json（43 B，schema 3 空 sources）+ Model/boundary_thermal.json（389 B，schema 2）+ Model/thinfilm_thermal.json（252 B）+ Setting/set_thermal.json（95 B）+ `Result/thermal/alps/thermal.op0`（5,278,434 B）。无 matdb.json、无 Model/model_thermal.msh。
+
+### 平台侧集成动作
+
+- **模块目录替换**：`thermal/` 换成 2.0.1（3 EXE + manifest + 文档 + delivery-acceptance.json；移除旧 TemperatureProcess.exe）。
+- **modules.json**：新增 `thermal.apply` 路由（provider thermal / stage apply）；_comment 记 2.0.1 集成。
+- **pipelines.json**：stages 库新增 `thermal.apply`（requires `Result/thermal/extract/ThermalCore.sp`）；thermal_basic 链 extract→**apply**→alps→post；thermal.post / alps.simulate 的 requires 由 `Result/thermal/extract/ThermalNetList.sp` 改 `Result/thermal/apply/ThermalNetList.sp`；description 更新（材料改共享库 + apply 阶段 + I7 改核 apply 绑定）。
+- **alpsrunner manifest**（tools/alpsrunner/module.manifest.json）：consumed `thermal/netlist.dc` 路径由 `Result/thermal/extract/ThermalNetList.sp` 改 `Result/thermal/apply/ThermalNetList.sp`（manifest-only 修订，EXE 不变——网表路径本为 --input 参数）。
+- **AlpsImport.h/.cpp**（I7 守卫）：`kNetlistRel` 改 `Result/thermal/apply/ThermalNetList.sp`、`kBindingRel` 改 `Result/thermal/apply/thermal_apply_binding.json`（读 `netlistSha256` 字段，已验证存在且与实际网表 sha 一致）；注释同步。
+- **heater 案例**（dev/cases/thermal/heater）：更新到 2.0.1 布局（mdbms/materials.json sv2 + 网格 Result/gds2geo/thermal_msh/ + 清旧 1.0.9 产物 + OP0 更新）。
+- **DATA_LAYOUT.md**：升 v1.8（Result/thermal 目录结构 extract 产 ThermalCore.sp + apply 产 ThermalNetList.sp/thermal_apply_binding.json；I7 改核 apply 网表 + apply 绑定件）。
+- **templates/**：配置文件版本对应表同步 thermal 2.0.1（source_thermal/boundary_thermal/thinfilm_thermal/set_thermal 对齐新案例包）。
+
+### E2E 结果（离线，extract→apply→post，干净 scratch 目录）
+
+- extract exit 0：产 `ThermalCore.sp`（1,502,879 B，基础网表）+ `thermal_binding.json`（schema 3，记基础网表指纹 coreNetlistSha256）+ thermal_K.mtx / thermal_nodes.csv / thermal_elements.csv / ThermalTemperatureMap.csv / extraction_report.json。
+- apply exit 0：产 `ThermalNetList.sp`（1,597,236 B，最终网表）+ `thermal_apply_binding.json`（记最终网表指纹 netlistSha256=7da064…）+ ThermalNodePower.csv / source_transfer.json。
+- post exit 0：产 NodeTemperatureAtOperatingPoint.csv（717,681 B）/ VolumeTemperatureAtOperatingPoint.msh / MaximumTemperature.txt / TemperatureProcessReport.txt / post_binding.json。
+- **vendor 回归声明逐字节验证一致**：① ThermalNetList.sp SHA-256 = `7da064302ead1850148f5a6ef3ed51f3308d74e2de432c96050409b4c54073c5`（与 1.0.9 原网表逐字节一致）✓；② 节点温度 CSV SHA-256 = `3fabc5f01f56e315cacbd6b89dc6ecc609427e05489e8ebf534367c64448b5e7`（逐字节一致）✓。
+- **I7 守卫字段确认**：`thermal_apply_binding.json.netlistSha256` 存在且 = 实际 ThermalNetList.sp sha（7da064…），I7 三向守卫改核 apply 绑定件后可正常工作（真远端 E2E 验证留统一交付轮）。
+
+### 收口状态
+
+thermal 2.0.1 集成收口。模块目录 + 平台契约（modules.json / pipelines.json / alpsrunner manifest / AlpsImport.h）+ 文档（DATA_LAYOUT v1.8 / templates 版本对应表）+ heater 案例全部同步。真远端 ALPS 链路（I7 守卫实测 + apply 网表远端求解）留统一交付轮（v2.5.0_rc1）。task_layer.exe 重建验证 AlpsImport.cpp 改动可编译（离线 E2E 不经 task_layer.exe，直接跑模块 EXE）。
+
 
 ## 第 5 轮（2026-11-13，rc2 平台侧打包动作，已收口）
 

@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 2,
+  "materials": [
+    {
+      "id": 2,
+      "name": "SiO2",
+      "properties": {
+        "conductivity": {
+          "model": {
+            "type": "constant",
+            "value": 0.0
+          },
+          "unit": "S/m"
+        },
+        "density": {
+          "model": {
+            "type": "constant",
+            "value": 2203.0
+          },
+          "unit": "kg/m^3"
+        },
+        "relativePermeability": {
+          "model": {
+            "type": "constant",
+            "value": 1.0
+          },
+          "unit": "1"
+        },
+        "relativePermittivity": {
+          "model": {
+            "type": "constant",
+            "value": 3.9
+          },
+          "unit": "1"
+        },
+        "specificHeat": {
+          "model": {
+            "type": "constant",
+            "value": 722.0
+          },
+          "unit": "J/(kg*K)"
+        },
+        "thermalConductivity": {
+          "model": {
+            "type": "constant",
+            "value": 1.38
+          },
+          "unit": "W/(m*K)"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "HEATER__Surface_0.0001mm",
+      "properties": {
+        "conductivity": {
+          "model": {
+            "type": "constant",
+            "value": 2500000.0
+          },
+          "unit": "S/m"
+        },
+        "density": {
+          "model": {
+            "type": "constant",
+            "value": 5450.0
+          },
+          "unit": "kg/m^3"
+        },
+        "relativePermeability": {
+          "model": {
+            "type": "constant",
+            "value": 1.0
+          },
+          "unit": "1"
+        },
+        "specificHeat": {
+          "model": {
+            "type": "constant",
+            "value": 636.0
+          },
+          "unit": "J/(kg*K)"
+        },
+        "thermalConductivity": {
+          "model": {
+            "type": "constant",
+            "value": 26.96
+          },
+          "unit": "W/(m*K)"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "SiO2__Surface_0.0001mm",
+      "properties": {
+        "conductivity": {
+          "model": {
+            "type": "constant",
+            "value": 0.0
+          },
+          "unit": "S/m"
+        },
+        "density": {
+          "model": {
+            "type": "constant",
+            "value": 2203.0
+          },
+          "unit": "kg/m^3"
+        },
+        "relativePermeability": {
+          "model": {
+            "type": "constant",
+            "value": 1.0
+          },
+          "unit": "1"
+        },
+        "relativePermittivity": {
+          "model": {
+            "type": "constant",
+            "value": 3.9
+          },
+          "unit": "1"
+        },
+        "specificHeat": {
+          "model": {
+            "type": "constant",
+            "value": 722.0
+          },
+          "unit": "J/(kg*K)"
+        },
+        "thermalConductivity": {
+          "model": {
+            "type": "constant",
+            "value": 1.38
+          },
+          "unit": "W/(m*K)"
+        }
+      }
+    }
+  ]
+}

@@ -24,11 +24,13 @@ namespace alps {
 
 // 运行 bundle 基准目录（相对 dataRoot，POSIX 分隔符）：一次 ALPS 运行 = 一个子目录 <run_id>
 inline constexpr const char* const kSimulateBase = "Result/alpsrunner/simulate";
-// ALPS 输入网表（docs_1.9 直读模式：manifest consumed: thermal/netlist.dc → Result/thermal/extract/，
-// 2026-11-19 起不再经 Model/ 发布件；I7 新鲜度守卫核 Result/ 源）
-inline constexpr const char* const kNetlistRel = "Result/thermal/extract/ThermalNetList.sp";
-// thermal extract 的 binding（新鲜度第三向：netlistSha256）
-inline constexpr const char* const kBindingRel = "Result/thermal/extract/thermal_binding.json";
+// ALPS 输入网表（docs_1.9 直读模式：manifest consumed: thermal/netlist.dc → Result/thermal/apply/，
+// 2026-11-19 起不再经 Model/ 发布件；thermal 2.0.1 起最终网表由 apply 阶段产（extract 只产基础 ThermalCore.sp），
+// I7 新鲜度守卫核 Result/ 源的 apply 网表）
+inline constexpr const char* const kNetlistRel = "Result/thermal/apply/ThermalNetList.sp";
+// thermal apply 的 binding（新鲜度第三向：netlistSha256；thermal 2.0.1 起核 apply 绑定件 thermal_apply_binding.json，
+// 该件记录最终网表指纹——extract 的 thermal_binding.json 只记基础网表指纹，不再用于 I7）
+inline constexpr const char* const kBindingRel = "Result/thermal/apply/thermal_apply_binding.json";
 // OP0 缺省落位（DATA_LAYOUT v1.7：thermal post 固定读取点）
 inline constexpr const char* const kDefaultOp0Dest = "Result/thermal/alps/thermal.op0";
 
@@ -50,8 +52,8 @@ QStringList listRunBundles(const QString& dataRoot);
 // 也接受 "Result/alpsrunner/simulate/<name>" 全相对路径形式，归一后等价）。
 // 校验顺序：bundle 目录存在 → run_summary.json 门（schema_version==1 + 四条件成功 +
 // input_sha256 非空 + run_id 与目录名一致）→ SHA256SUMS 复核 + 唯一 .op0 条目 →
-// 三向新鲜度守卫（run_summary.input_sha256 == sha256(Model/ThermalNetList.sp) ==
-// thermal_binding.json.netlistSha256）→ 拷贝 OP0 到 op0DestRel 并写 receipt。
+// 三向新鲜度守卫（run_summary.input_sha256 == sha256(Result/thermal/apply/ThermalNetList.sp) ==
+// thermal_apply_binding.json.netlistSha256）→ 拷贝 OP0 到 op0DestRel 并写 receipt。
 // op0DestRel 为空时用 kDefaultOp0Dest；source ∈ {"pipeline","manual"} 记录入 receipt。
 ImportResult importFromRunDir(const QString& dataRoot, const QString& runDir,
                               const QString& op0DestRel = QString(),

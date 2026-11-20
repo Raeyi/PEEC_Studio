@@ -10,9 +10,9 @@
 //   4) QS-TL-ALPS-BADSHA    SHA256SUMS.txt 缺读/无 .op0 条目/多个 .op0 条目/OP0 文件缺失或
 //                          实际 sha 与记录不符/拷贝后复核不符
 //   5) QS-TL-ALPS-STALE     三向新鲜度守卫失败：Model/ThermalNetList.sp 或
-//                          thermal_binding.json 缺失，或
+//                          thermal_apply_binding.json 缺失，或
 //                          run_summary.input_sha256 ≠ sha256(Model/ThermalNetList.sp) ≠
-//                          thermal_binding.json.netlistSha256（防"用旧 OP0 跑新算例"）
+//                          thermal_apply_binding.json.netlistSha256（防"用旧 OP0 跑新算例"）
 //   6) QS-TL-ALPS-IO        目标目录不可写 / OP0 拷贝失败 / receipt 写失败
 #include "io/AlpsImport.h"
 
@@ -142,7 +142,7 @@ bool soleOp0Entry(const QString& sumsText, QString* op0Rel, QString* sha,
     return true;
 }
 
-// thermal_binding.json 的 netlistSha256（小写）；缺失/不可读返回空串
+// thermal_apply_binding.json 的 netlistSha256（小写）；缺失/不可读返回空串
 QString bindingNetlistSha(const QString& dataRoot)
 {
     QFile f(toNativeRel(dataRoot, kBindingRel));
@@ -230,14 +230,14 @@ ImportResult doImport(const QString& dataRoot, const QString& bundleDirName,
         return r;
     }
     // ---- 4) 三向新鲜度守卫 ----
-    // run_summary.input_sha256 == sha256(当前 Model/ThermalNetList.sp) == binding.netlistSha256
+    // run_summary.input_sha256 == sha256(当前 Result/thermal/apply/ThermalNetList.sp) == binding.netlistSha256
     // 三者任一不一致 = OP0 与当前网表/热网络不配套（防"用旧 OP0 跑新算例"）
     const QString curSha = sha256File(dataRoot, kNetlistRel);
     const QString bndSha = bindingNetlistSha(dataRoot);
     if (curSha.isEmpty() || bndSha.isEmpty()) {
         r.errorCode = QStringLiteral("QS-TL-ALPS-STALE");
         r.errorMessage = QStringLiteral(
-            "freshness guard: missing %1 or %2 (netlist not published / thermal extract not run)")
+            "freshness guard: missing %1 or %2 (apply netlist not produced / thermal apply not run)")
             .arg(QString::fromLatin1(kNetlistRel), QString::fromLatin1(kBindingRel));
         return r;
     }
@@ -245,7 +245,7 @@ ImportResult doImport(const QString& dataRoot, const QString& bundleDirName,
         r.errorCode = QStringLiteral("QS-TL-ALPS-STALE");
         r.errorMessage = QStringLiteral(
             "freshness guard: run_summary.input_sha256=%1, sha256(%2)=%3, "
-            "thermal_binding.netlistSha256=%4 — OP0 does not match current netlist")
+            "thermal_apply_binding.netlistSha256=%4 — OP0 does not match current netlist")
             .arg(inputSha, QString::fromLatin1(kNetlistRel), curSha, bndSha);
         return r;
     }

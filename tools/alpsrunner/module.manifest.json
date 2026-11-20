@@ -39,7 +39,7 @@
     "consumed": [
       {
         "ref": "thermal/netlist.dc",
-        "path": "Result/thermal/extract/ThermalNetList.sp",
+        "path": "Result/thermal/apply/ThermalNetList.sp",
         "accept": {"extensions": [".sp"]}
       },
       {
