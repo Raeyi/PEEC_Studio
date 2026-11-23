@@ -54,7 +54,12 @@ v1.8 · 2026-11-23 · 适用：所有计算层模块与 UI、task_layer。路径
 │   │   ├── em_geo\      model_em.geo / model_em.json / matdb.json
 │   │   ├── thermal_geo\ model_thermal.geo / model_thermal.json / matdb.json
 │   │   ├── em_msh\      model_em.msh / matdb.json
-│   │   └── thermal_msh\ model_thermal.msh / matdb.json（必需）
+│   │   ├── thermal_msh\ model_thermal.msh / matdb.json（必需）
+│   │   ├── geoedit\     model.geo / mapping.json（可选，geoedit 阶段）
+│   │   ├── mshcheck\    detection.json（可选，mshcheck 阶段）
+│   │   ├── mshfix_plan\ plan.json（可选，mshfix_plan 阶段）
+│   │   ├── mshfix_heal\ healed.msh / healing_report.json（可选，mshfix_heal 阶段）
+│   │   └── mshfix_verify\ verification.json（可选，mshfix_verify 阶段）
 │   ├── compact_em\     【模块产物区：compact_em 独占】
 │   │   ├── extract\   model.peec / stage_receipt.json
 │   │   ├── solve\     S_parameter.csv / stage_receipt.json
