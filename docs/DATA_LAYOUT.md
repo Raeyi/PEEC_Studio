@@ -38,13 +38,17 @@ v1.8 · 2026-11-23 · 适用：所有计算层模块与 UI、task_layer。路径
 │   ├── thermal.op0            [UI 导入]  OP0 工作点（post 输入；**v1.7 起废止**：1.0.6-1.0.8 时代标准位置、v1.5 定形；
 │                                             thermal 1.0.9 起默认 OP0 位置改 Result/thermal/alps\，变更 v1.7 ①）
 │   ├── ThermalNetList.sp      [已废止]    extract 发布网表（v1.7 新增；**2026-11-19 起不再落位**：alpsrunner 经 {artifact:thermal/netlist.dc} 直读 Result/thermal/extract/ThermalNetList.sp，读者：alpsrunner、平台导入校验 I7）
-│   └── thinfilm_thermal.json  [UI] 可选  薄膜覆写件（thermal 1.0.9；v1.7 新增，缺位 = 不覆写）
+│   ├── thinfilm_thermal.json  [UI] 可选  薄膜覆写件（thermal 1.0.9；v1.7 新增，缺位 = 不覆写）
+│   ├── model_dc.msh           [UI 网格] 直流电网格（dc_resistance extract 消费；gds2geo 热链产物复用 / 独立生成）
+│   ├── source_dc.json         [UI]       直流电源（dc_resistance solve 消费；schemaVersion 1，surfaceId+voltageV）
+│   └── mapping.json           [UI]       实体→材料 ID 映射（dc_resistance extract 消费；schemaVersion 2，与共享库 mdbms/materials.json 同 ID）
 ├── Setting\          【配置】跨任务持久
 │   ├── set_em.json           [UI]       EM 求解设置（compact_em 消费；v1.3 起生效，2026-11-05）
 │   ├── set_thermal.json      [UI]       SPICE 仿真设置（analysis/probe；热模块消费；thermal 1.0.5 起；
 │                                 v1.7 增可选字段 mesh_length_unit；v1.2 时代为合并单件 set.json，2026-11-05 起废止，格式与作用域见 §八）
 │   ├── ALPSRunner.json       [用户]     ALPS 远端连接设置（alpsrunner 读取；缺位 → alps 阶段跳过）
-│   └── alpsrunner.key        [用户]     ALPS SSH 私钥（alpsrunner 读取；缺位 → alps 阶段跳过）
+│   ├── alpsrunner.key        [用户]     ALPS SSH 私钥（alpsrunner 读取；缺位 → alps 阶段跳过）
+│   └── set_dc.json           [UI]       直流求解设置（dc_resistance solve 消费；schemaVersion 1，3 求解容差 + meshLengthScaleToM UI 保留 EXE 不读）
 ├── Result\
 │   ├── gds2geo\        【模块产物区：gds2geo 独占】
 │   │   ├── em_geo\      model_em.geo / model_em.json / matdb.json
@@ -73,11 +77,18 @@ v1.8 · 2026-11-23 · 适用：所有计算层模块与 UI、task_layer。路径
 │   ├── alpsrunner\     【模块产物区：alpsrunner 独占】
 │   │   └── simulate\ <runId>\  run bundle（run_summary.json / SHA256SUMS.txt / console.log /
 │   │                      ThermalNetList.sp / ThermalNetList.sp.sim\ / .op0 …）
+│   ├── dc_resistance\  【模块产物区：dc_resistance 独占】
+│   │   ├── DCGeometryExtract\  DC_Base.sp（模型输出，内部求解不读）/ geometry.dcbin / RWGGeometryCoefficients.csv /
+│   │   │                        RWGB2N.csv / geometry_report.json / stage_receipt.json（extract 产）
+│   │   └── DCResistanceSolve\  RWGPortTriangles.csv / RWG_LocalResistance.csv / RWG_GlobalResistance.mtx /
+│   │                            RWG_BranchCurrents.csv / RWG_TriangleVoltages.csv / RWG_TrianglePower.csv /
+│   │                            solve_report.json / stage_receipt.json（solve 产）
 │   ├── logs\           【模块诊断日志】按模块子目录隔离
 │   │   ├── gds2geo\   geo2msh.log（两 msh 阶段共享追加；geo 阶段不写模块日志）
 │   │   ├── compact_em\<exe>-<trace_id>.jsonl
 │   │   ├── thermal\   extract-<trace_id>.jsonl / post-<trace_id>.jsonl
-│   │   └── alpsrunner\ <exe>-<trace_id>.jsonl
+│   │   ├── alpsrunner\ <exe>-<trace_id>.jsonl
+│   │   └── dc_resistance\ <exe>-<trace_id>.jsonl
 │   └── tasks\          【任务编排记录：task_layer 独占，模块不写不读】
 │       └── <taskId>\  state.json / task.log / job.<stageId>.json
 └── .locks\         【锁集中处】<providerId>.*.lock
