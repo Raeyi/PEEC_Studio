@@ -174,17 +174,24 @@ task_layer.exe serve [--config <目录>] [--bin <目录>] [--module-root <目录
   {"id":"thermal_basic","displayName":"热基本链路",
    "stages":[{"id":"extract","module":"thermal.extract","name":"热路提取",
               "ref":"thermal.extract","optional":false,"dependsOn":[],
-              "artifacts":{"user/thermal.mesh":"Result/gds2geo/thermal_msh/model_thermal.msh"},
-              "publishes":{"thermal/netlist.dc":"Model/ThermalNetList.sp"}},
+              "artifacts":{"user/thermal.mesh":"Result/gds2geo/thermal_msh/model_thermal.msh"}},
+              {"id":"apply","module":"thermal.apply","name":"热网表条件更新（边界/热源）",
+              "ref":"thermal.apply","optional":false,"dependsOn":["extract"],
+              "requires":["Result/thermal/extract/ThermalCore.sp"]},
               {"id":"alps","module":"alps.simulate","name":"ALPS 远端仿真",
-              "ref":"alps.simulate","optional":true,"dependsOn":["extract"],
-              "requires":["Model/ThermalNetList.sp","Setting/ALPSRunner.json","Setting/alpsrunner.key"],
+              "ref":"alps.simulate","optional":true,"dependsOn":["apply"],
+              "requires":["Result/thermal/apply/ThermalNetList.sp","Setting/ALPSRunner.json","Setting/alpsrunner.key"],
               "op0Import":{"to":"Result/thermal/alps/thermal.op0"}},
               {"id":"post","module":"thermal.post","name":"温度后处理",
-              "ref":"thermal.post","optional":true,"dependsOn":["alps"],
+              "ref":"thermal.post","optional":true,"dependsOn":["apply","alps"],
               "artifacts":{"user/thermal.mesh":"Result/gds2geo/thermal_msh/model_thermal.msh"},
               "requires":["Result/thermal/alps/thermal.op0",
-                          "Result/thermal/extract/ThermalNetList.sp"]}]}
+                          "Result/thermal/apply/ThermalNetList.sp"]}]}}
+
+**thermal_basic 两个 .sp 的归属（UI 交付口径，2026-11-20 thermal 2.0.1）**：
+- `extract` 产 **`Result/thermal/extract/ThermalCore.sp`**（无源无边界**基础网表**）→ 供**厦大可视化展示**接入（外部工具，后续接入；平台不消费此件）。
+- `apply` 产 **`Result/thermal/apply/ThermalNetList.sp`**（加了边界/热源的**最终 ALPS 网表**）→ 供 **alpsrunner 远端求解**（alps 阶段的 `--input`）。
+- 因此「只出基础网表给可视化」= 跑 `extract`（selection 子集）；「出最终网表给求解」= 跑 `extract`+`apply`。alps/post 为 optional（缺 ALPS 配置/私钥或 OP0 时按 `QS-TL-SKIP-NOINPUT` 跳过，不阻断主链）。
 ]}}
 ```
 
@@ -194,7 +201,7 @@ stage 对象字段：`id / module / name / optional / dependsOn` 必有；以下
 - `ref`（P2 起）：阶段库引用（schemaVersion 2 形态的物化溯源；v1 内联形态无此字段）；
 - `params`（P2 起）：object，阶段参数（阶段库 + 本地覆盖按键级合并的物化结果），启动时按 `--key value` 追加进模块 CLI；
 - `userGate`（P1.5 起）：闸门定义（结构与 `task.provideInput` 见下文“用户闸门”小节）。
-- `publishes`（2026-11-12 起）：对象按键合并，本地键赢；键 = 模块 artifact ref，值 = dataRoot 相对落位路径——阶段 exit 0 后平台按 copy 语义落位（例：thermal.extract 发布 `Model/ThermalNetList.sp`，作为 alps 阶段的固定输入）。
+- `publishes`（2026-11-12 起；**docs_1.9 起 thermal 已废止**）：对象按键合并，本地键赢；键 = 模块 artifact ref，值 = dataRoot 相对落位路径——阶段 exit 0 后平台按 copy 语义落位。旧例 thermal.extract 发布 `Model/ThermalNetList.sp` 已废止（2.0.1 起网表无 publishTo，alps 经 `Result/thermal/apply/ThermalNetList.sp` 直读，见上 thermal_basic 说明）。
 - `op0Import`（2026-11-12 起）：对象 `{to}`（OP0 目标，dataRoot 相对路径，须为 `Model/`/`Setting/`/`Result/` 下）——阶段模块 exit 0 后平台执行 OP0 导入：run bundle 前后差集 + `run_summary.json` 8 字段门 + `SHA256SUMS.txt` 逐条复核 + I7 三向新鲜度守卫；成功落位 OP0 并在同目录写审计件 `import_receipt.json`，失败该阶段置 Failed、下游阻断（`QS-TL-ALPS-*`，见 §6.2 与 ERROR_CODES §2.8/§3.5）；库定义为默认，本地有则整对象赢（无按键合并）。
 
 #### 阶段库与 ref 组合（`pipelines.json` schemaVersion 2，P2 起）
