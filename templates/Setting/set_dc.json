@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "meshLengthScaleToM": 1e-06,
+  "solverRelativeTolerance": 1e-07,
+  "currentBalanceTolerance": 1e-07,
+  "powerBalanceTolerance": 1e-07
+}
