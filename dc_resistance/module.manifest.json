@@ -1,0 +1,270 @@
+{
+  "manifestVersion": 1,
+  "id": "dc_resistance",
+  "name": "直流表面 RWG 基础电阻提取与求解",
+  "version": "2.0.1",
+  "apiVersion": 13,
+  "minApiVersion": 1,
+  "cli": {
+    "executables": [
+      "DCGeometryExtract.exe",
+      "DCResistanceSolve.exe"
+    ],
+    "dataRootArg": "--data-root",
+    "deprecatedModes": []
+  },
+  "stages": [
+    {
+      "id": "extract",
+      "executable": "DCGeometryExtract.exe",
+      "argsTemplate": [
+        "--data-root",
+        "{dataRoot}",
+        "--runtime-dir",
+        "{dataRoot}/Result/logs/dc_resistance/extract",
+        "--output-dir",
+        "{dataRoot}/Result/dc_resistance/DCGeometryExtract",
+        "--mesh",
+        "{artifact:user/dc.mesh}",
+        "--materials",
+        "{artifact:user/dc.materials}",
+        "--mapping",
+        "{artifact:user/dc.mapping}"
+      ],
+      "allowedArgs": [
+        "--mesh",
+        "--materials",
+        "--mapping"
+      ],
+      "optional": false,
+      "exitCodes": {
+        "0": "ok",
+        "2": "input_or_configuration",
+        "3": "file_io",
+        "4": "numerical_validation",
+        "5": "runtime_services"
+      },
+      "errorContract": {
+        "type": "qs-json-stderr"
+      },
+      "producesInternal": [
+        "dc/geometry.cache",
+        "dc/base.netlist"
+      ]
+    },
+    {
+      "id": "solve",
+      "executable": "DCResistanceSolve.exe",
+      "argsTemplate": [
+        "--data-root",
+        "{dataRoot}",
+        "--runtime-dir",
+        "{dataRoot}/Result/logs/dc_resistance/solve",
+        "--output-dir",
+        "{dataRoot}/Result/dc_resistance/DCResistanceSolve",
+        "--extract-dir",
+        "{dataRoot}/Result/dc_resistance/DCGeometryExtract",
+        "--mesh",
+        "{artifact:user/dc.mesh}",
+        "--source",
+        "{artifact:dc/source.def}",
+        "--settings",
+        "{artifact:user/dc.settings}"
+      ],
+      "allowedArgs": [
+        "--mesh",
+        "--source",
+        "--settings"
+      ],
+      "optional": false,
+      "exitCodes": {
+        "0": "ok",
+        "2": "input_or_configuration",
+        "3": "file_io",
+        "4": "numerical_validation",
+        "5": "runtime_services"
+      },
+      "errorContract": {
+        "type": "qs-json-stderr"
+      },
+      "consumesInternal": [
+        "dc/geometry.cache"
+      ]
+    }
+  ],
+  "artifacts": {
+    "consumed": [
+      {
+        "ref": "user/dc.mesh",
+        "path": "Model/model_dc.msh",
+        "accept": {
+          "extensions": [
+            ".msh"
+          ]
+        }
+      },
+      {
+        "ref": "dc/source.def",
+        "path": "Model/source_dc.json",
+        "maintainedBy": [
+          "ui"
+        ],
+        "accept": {
+          "schemaVersion": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ref": "user/dc.materials",
+        "path": "mdbms/materials.json",
+        "accept": {
+          "schemaVersion": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ref": "user/dc.mapping",
+        "path": "Model/mapping.json",
+        "accept": {
+          "schemaVersion": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ref": "user/dc.settings",
+        "path": "Setting/set_dc.json",
+        "maintainedBy": [
+          "ui"
+        ],
+        "accept": {
+          "schemaVersion": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      }
+    ],
+    "produced": [
+      {
+        "ref": "dc/geometry.cache",
+        "path": "Result/dc_resistance/DCGeometryExtract/geometry.dcbin",
+        "schemaVersion": "4"
+      },
+      {
+        "ref": "dc/base.netlist",
+        "path": "Result/dc_resistance/DCGeometryExtract/DC_Base.sp",
+        "schemaVersion": "SPICE"
+      },
+      {
+        "ref": "dc/geometry.report",
+        "path": "Result/dc_resistance/DCGeometryExtract/geometry_report.json",
+        "schemaVersion": "2"
+      },
+      {
+        "ref": "dc/geometry.coefficients",
+        "path": "Result/dc_resistance/DCGeometryExtract/RWGGeometryCoefficients.csv",
+        "schemaVersion": "1",
+        "units": {
+          "length": "m"
+        }
+      },
+      {
+        "ref": "dc/geometry.b2n",
+        "path": "Result/dc_resistance/DCGeometryExtract/RWGB2N.csv",
+        "schemaVersion": "1"
+      },
+      {
+        "ref": "dc/solve.ports",
+        "path": "Result/dc_resistance/DCResistanceSolve/RWGPortTriangles.csv",
+        "schemaVersion": "1"
+      },
+      {
+        "ref": "dc/extract.receipt",
+        "path": "Result/dc_resistance/DCGeometryExtract/stage_receipt.json",
+        "schemaVersion": "1"
+      },
+      {
+        "ref": "dc/solve.report",
+        "path": "Result/dc_resistance/DCResistanceSolve/solve_report.json",
+        "schemaVersion": "1",
+        "units": {
+          "current": "A",
+          "power": "W"
+        }
+      },
+      {
+        "ref": "dc/solve.global_r",
+        "path": "Result/dc_resistance/DCResistanceSolve/RWG_GlobalResistance.mtx",
+        "schemaVersion": "MatrixMarket",
+        "units": {
+          "resistance": "ohm"
+        }
+      },
+      {
+        "ref": "dc/solve.local_r",
+        "path": "Result/dc_resistance/DCResistanceSolve/RWG_LocalResistance.csv",
+        "schemaVersion": "1"
+      },
+      {
+        "ref": "dc/solve.currents",
+        "path": "Result/dc_resistance/DCResistanceSolve/RWG_BranchCurrents.csv",
+        "schemaVersion": "1",
+        "units": {
+          "current": "A"
+        }
+      },
+      {
+        "ref": "dc/solve.voltages",
+        "path": "Result/dc_resistance/DCResistanceSolve/RWG_TriangleVoltages.csv",
+        "schemaVersion": "1",
+        "units": {
+          "voltage": "V"
+        }
+      },
+      {
+        "ref": "dc/solve.power",
+        "path": "Result/dc_resistance/DCResistanceSolve/RWG_TrianglePower.csv",
+        "schemaVersion": "1",
+        "units": {
+          "power": "W"
+        }
+      },
+      {
+        "ref": "dc/solve.receipt",
+        "path": "Result/dc_resistance/DCResistanceSolve/stage_receipt.json",
+        "schemaVersion": "1"
+      }
+    ]
+  },
+  "dependsOn": {
+    "modules": [],
+    "artifacts": [
+      "user/dc.mesh",
+      "dc/source.def",
+      "user/dc.materials",
+      "user/dc.mapping",
+      "user/dc.settings"
+    ]
+  },
+  "capabilities": {
+    "dataLayout": "peec-data/v1",
+    "dataLayoutRevision": "1.9",
+    "revisionId": "docs1.9-dc-base-netlist-20261123",
+    "breakingChanges": [
+      {
+        "version": "2.0.1",
+        "note": "API 12: executable-named result directories were introduced in the previous delivery."
+      },
+      {
+        "version": "2.0.1",
+        "note": "API 13: nominal DC extraction consumes mesh, shared materials and mapping and produces DC_Base.sp plus geometry.dcbin; solve consumes the cache, source_dc.json and set_dc.json and directly computes current and power. Temperature mapping and temperature-dependent material laws move to the separate thermal-to-electric function. Formal results are under Result/dc_resistance."
+      }
+    ]
+  }
+}

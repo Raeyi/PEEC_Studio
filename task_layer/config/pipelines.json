@@ -282,6 +282,25 @@
           ]
         }
       ]
+    },
+    "dc_basic": {
+      "displayName": "直流电阻链路",
+      "description": "网格/材料/映射校验 → 基础几何+基础电阻网表提取（DC_Base.sp + geometry.dcbin 缓存）→ 内部 DC 求解（支路电流/节点电压/三角形功率）。仅用材料库标称电导率，不消费温度/传感器公式；DC_Base.sp 是模型输出（内部求解不读，集成方参考）；改电源/容差只重跑 solve，改材料/厚度/网格须重跑 extract+solve。docs_1.9 直读：产出落 Result/dc_resistance/DCGeometryExtract 与 DCResistanceSolve，无 publisher 落位 Model/。",
+      "maxParallel": 1,
+      "stages": [
+        {
+          "id": "extract",
+          "ref": "dc.extract",
+          "dependsOn": []
+        },
+        {
+          "id": "solve",
+          "ref": "dc.solve",
+          "dependsOn": [
+            "extract"
+          ]
+        }
+      ]
     }
   }
 }

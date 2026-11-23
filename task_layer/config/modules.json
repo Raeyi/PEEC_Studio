@@ -211,6 +211,24 @@
         "{BIN}/modules/post_engine"
       ],
       "workerHost": "{BIN}/worker_host.exe"
+    },
+    "dc.extract": {
+      "displayName": "直流几何 · 基础电阻网表提取",
+      "kind": "external",
+      "provider": "dc_resistance",
+      "stage": "extract",
+      "searchDirs": [
+        "{MODULE_ROOT}/dc_resistance"
+      ]
+    },
+    "dc.solve": {
+      "displayName": "直流电阻 · 内部求解",
+      "kind": "external",
+      "provider": "dc_resistance",
+      "stage": "solve",
+      "searchDirs": [
+        "{MODULE_ROOT}/dc_resistance"
+      ]
     }
   }
 }

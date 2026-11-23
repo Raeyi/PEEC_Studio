@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "moduleId": "dc_resistance",
+  "version": "2.0.1",
+  "apiVersion": 13,
+  "revisionId": "docs1.9-dc-base-netlist-20261123",
+  "releaseBatch": "2026-11-23",
+  "files": [
+    {
+      "path": "DCGeometryExtract.exe",
+      "sha256": "11f96c25035cdfb50b34a65c48d922f0e6adee8a1b73728143bc9b157c0a40fe",
+      "bytes": 440832
+    },
+    {
+      "path": "DCResistanceSolve.exe",
+      "sha256": "d4dce2a219f298d5bdc97b57316b4782e31dc2faca7570620f35f8a3de601ade",
+      "bytes": 74702336
+    },
+    {
+      "path": "ERROR_CODES.md",
+      "sha256": "28fa5c5efbf05eb21d0ea7384abfce4ec18e760966fd566020b242f0976dc3fa",
+      "bytes": 561
+    },
+    {
+      "path": "module.manifest.json",
+      "sha256": "a6f91b16df426dff7432cdc5bacbe2308712259dc154ae3578acd9f82792cff8",
+      "bytes": 7310
+    },
+    {
+      "path": "README.md",
+      "sha256": "e732f21c7126176096536124563e929f866f47b82093483076e0fea76a4f5ce0",
+      "bytes": 2500
+    }
+  ]
+}
