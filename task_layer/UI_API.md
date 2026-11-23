@@ -241,6 +241,7 @@ pipeline 的阶段条目此时写 `{id, ref, dependsOn, [本地覆盖]}`；`ref`
 | `gds_full` | **建模**：源模型 → 几何准备 → 电磁网格 → 热网格（r2 四段接线：geo_em/geo_thermal/mesh_em/mesh_thermal）；EM 主网格产出 `Result/gds2geo/em_msh/model_em.msh`、材料走共享库 `mdbms/materials.json`（sv2，docs_1.9 直读，无 publisher 落位 `Model/`）；热网格保留在 `Result/gds2geo/thermal_msh/`（docs_1.9 布局，无 handoff）。gmsh 4.11.1（随模块位于 tools/gmsh/）由 task_layer 经子进程环境变量 `GDS2GEO_GMSH_EXECUTABLE` 自动注入，UI 无需处理 |
 | `peec_basic` | **电磁**：PEEC 提取 → 频域求解 → 源/场后处理（post 段可选）；S 参数绘图由前端完成（plot 阶段自 2026-11-04 / v1.1 起移除；绘图程序与 Touchstone 导出随 compact_em v1.3 一并取消，2026-11-05 起生效） |
 | `thermal_basic` | **热**：热路提取（thermal.extract，必需；产基础网表 `Result/thermal/extract/ThermalCore.sp` 供厦大可视化）→ 条件更新（thermal.apply，必需；加边界/热源产最终网表 `Result/thermal/apply/ThermalNetList.sp`，无 publishTo，docs_1.9 直读）→ ALPS 远端仿真（alps.simulate，可选：ALPS 三件 `Result/thermal/apply/ThermalNetList.sp` + `Setting/ALPSRunner.json` + `Setting/alpsrunner.key` 缺失 → `QS-TL-SKIP-NOINPUT`，可选上游跳过不连带阻断）→ 温度后处理（thermal.post，可选；requires `Result/thermal/alps/thermal.op0`（**thermal 1.0.9 起标准位置**，无旧路径回退）+ `Result/thermal/apply/ThermalNetList.sp`）。输入全部来自上游：热网格经 stage `artifacts` 路由到 `Result/gds2geo/thermal_msh/model_thermal.msh`，材料用共享库 `mdbms/materials.json`（sv2，docs_1.9 直读），热链三件由 UI 写入：`Model/source_thermal.json`（**thermal 1.0.7 起支持简化 schemaVersion 3**（仅 sources：volume_ids 上 total_power，允许空数组，体材料按 mesh Physical 标签 + matdb 自动装配，无需 thermal 提取对象）**与原 schemaVersion 2**（热源 + thermal 提取对象（体域/薄层/材料关联），1.0.6 起引入；1.0.5 时代提取控制为独立文件 `Result/thermal/thermal_extract_control.json`，已取消））+ `Model/boundary_thermal.json`（必需；**1.0.7 起支持 schemaVersion 2**（default adiabatic + boundaries：fixed_temperature（任意面，含内部面）/ convection（h_W_m2K + ambient_temperature_K））**与原 schemaVersion 1**（1.0.5 起独立文件；1.0.1 时代内嵌于 source_thermal.json））+ `Setting/set_thermal.json`（SPICE 仿真设置 analysis/probe，thermal 1.0.5 起；1.0.9 起含可选 `mesh_length_unit`：m/mm/um，两阶段读取；1.0.9 起另支持可选薄膜覆写件 `Model/thinfilm_thermal.json`，缺位 = 不覆写）；程序按成对版本解析（source 2 配 boundary 1、3 配 2；错配 → 模块 exit 2 QS-TH-FMT-INPUT）；最简单算例（无热源、两个固定温度面）= `dev/cases/thermal/heater`（schema 3 空 sources + schema 2 边界；验收 6089 节点 / 608 @500 K / 1961 @293.15 K / 0 W；post 6089/6089，max 500 K，min 293.145 K）；OP0 标准位置（**1.0.9 起 `Result/thermal/alps/thermal.op0`**，`Model/thermal.op0` 废止；1.0.5 时代 `Result/thermal/post/` 早已废止）：alps 缺位时用预置工作点（离线/回归形态），alps 成功时由平台导入步骤落位（run_summary 8 字段门 + SHA256SUMS 复核 + I7 三向新鲜度守卫，同目录审计件 `import_receipt.json`）；post 不检查网表来源（1.0.7 起，1.0.9 延续），1.0.8 起映射缺温用最近已知温度网格节点就近填补（CSV `value_source` 列标记，不自动补值 → 无法填补 exit 2 `QS-TH-FMT-INPUT`；1.0.7 严格校验为旧版行为） |
+| `dc_basic` | **直流电阻（dc_resistance 2.0.1，apiVersion 13，docs_1.9 直读）**：基础几何 + 基础电阻网表提取（extract，产 `Result/dc_resistance/DCGeometryExtract/` 的 `DC_Base.sp` + `geometry.dcbin` 缓存 + `RWGGeometryCoefficients.csv`/`RWGB2N.csv`/`geometry_report.json`）→ 内部 DC 求解（solve，产 `Result/dc_resistance/DCResistanceSolve/` 的支路电流/节点电压/三角形功率 + `RWG_GlobalResistance.mtx` + `solve_report.json`）。仅用材料库标称电导率（不消费温度/传感器公式）；**`DC_Base.sp` 是模型输出（内部求解不读，网表与实际电路求解器的兼容性由集成方验证）**；改电源/容差只重跑 solve，改材料/厚度/网格须重跑 extract+solve。输入：`Model/model_dc.msh` + 共享库 `mdbms/materials.json`（sv2，docs_1.9 直读，无 publisher 落位 `Model/`）+ `Model/mapping.json`（sv2）+ `Model/source_dc.json`（UI 写 source/return 的 surfaceId + voltageV）+ `Setting/set_dc.json`（3 求解容差；`meshLengthScaleToM` 为 UI 保留字段，EXE 不读，长度比例只取 MSH 的 `$GDS2GEOUnits dim`）。UI 从 `solve_report.json` 读 `sourceCurrentA`/`returnCurrentA`/`totalJoulePowerW`，逐三角形坐标与功率从 `RWG_TrianglePower.csv`。算例 `dev/cases/dc_resistance`（8666 电三角形 / 12734 支路，1 V 下源电流 ≈0.0276237708843 A） |
 | `gds_geoedit` | **几何编辑（按需，gds2geo 1.3.0_fix，2026-11-16 hotfix 起）**：单阶段 `geoedit`（geoedit.exe；gmsh 4.11.1 与 gds_full 同口径注入：子进程 env `GDS2GEO_GMSH_EXECUTABLE` 指 `tools/gmsh/gmsh.exe` + PATH 前置 `tools/gmsh/`）。前置：UI 在 `Model/geoedit/` 备妥正式导出三件（`model.geo` / `model.json` / `matdb.json`——由 `gds2geo --target em|thermal --geo-name model.geo` 正式导出后宿主放入；**勿手改签名包成员**）+ `Model/geoedit_request.json`（add-point / add-line / add-surface，坐标按输入 dim）后触发；输出 = `Result/gds2geo/geoedit/` 同名三件（GEO/JSON schemaVersion 4、MATDB 3，坐标沿用输入 dim）；输入缺失 → 阶段跳过（`QS-TL-SKIP-NOINPUT`，不阻断）；编辑后须重绑/重网格（vendor acceptance）；平台不自动发布 `Model/`（重绑由 UI 负责） |
 | `gds_repair` | **网格检测与修复（按需，gds2geo 1.3.0_fix，2026-11-16 hotfix 起）**：四阶段严格串行 `mshcheck` → `mshfix_plan` → `mshfix_heal` → `mshfix_verify`（mshcheck.exe 0.23.0 / mshfix.exe 1.5.0；mshfix 直接 PE 依赖 `tools/gmsh/gmsh-4.11.dll`——平台经 modules.json 声明式 `pathPrepend` 前置子进程 PATH，`GDS2GEO_GMSH_EXECUTABLE` 仅选 exe、不解决 DLL 加载）。前置：UI 在 `Model/mshfix/` 备妥 `input.msh`（源 MSH）+ `input.geo`（与 input.msh **同源配对**的正式导出 GEO）后触发；输出 = `Result/gds2geo/mshcheck/detection.json` → `mshfix_plan/plan.json` → `mshfix_heal/healed.msh` + `healing_report.json` → `mshfix_verify/verification.json`（各阶段输出父目录平台宿主预建）。边界：mshfix **拒绝含 `$GDS2GEOUnits`/Tet4 的源 MSH**（勿将 geo2msh 常规带 dim 产出直接接入、勿剥离单位/体单元绕过校验）；计划后检查 unsupported 与可执行动作——无改动/无 connect 计划保留原网格、**不调 heal**（plan exit 2）；mshcheck exit 0 = 完成（issueCount 可非零，**完成 ≠ 网格干净**，仅 Tri3 表面检查）；**acceptance：verify exit 0 且 success=true、detectorIssueCount / detectorTopologyIssueCount 均为 0、validationGates 全过**方接受修复结果；`--detector` 已随 manifest 绑定包内 mshcheck.exe；输入缺失 → 对应阶段跳过（`QS-TL-SKIP-NOINPUT`，不阻断）；发布/材料/端口/热边界重绑由平台（UI 侧）负责 |
 
@@ -719,6 +720,29 @@ case\
 
 ---
 
+
+### `dc_basic` 算例布局（按 DATA_LAYOUT v1.8 / docs_1.9）
+
+（dataRoot 下；以 vendor 算例 `dev/cases/dc_resistance` 为例）
+
+```text
+case\
+├─ Model\
+│  ├─ model_dc.msh                # 直流网格（dim=1e-6；$GDS2GEOUnits dim 为唯一长度比例源）
+│  ├─ mapping.json                # 几何→材料映射（schemaVersion 2：dimension/id/materialId/thickness）
+│  └─ source_dc.json              # UI 写：source/return 的 surfaceId + voltageV
+├─ Setting\
+│  └─ set_dc.json                 # 3 求解容差（meshLengthScaleToM 为 UI 保留字段，EXE 不读）
+├─ mdbms\
+│  └─ materials.json              # 共享材料库（schemaVersion 2；EM/热/dc 同库同 ID）
+└─ Result\
+   ├─ dc_resistance\DCGeometryExtract\   # extract：DC_Base.sp（模型输出，求解不读）+ geometry.dcbin（缓存）+ RWGGeometryCoefficients.csv / RWGB2N.csv / geometry_report.json / stage_receipt.json
+   ├─ dc_resistance\DCResistanceSolve\   # solve：RWGPortTriangles / RWG_LocalResistance / RWG_GlobalResistance.mtx / RWG_BranchCurrents / RWG_TriangleVoltages / RWG_TrianglePower.csv / solve_report.json / stage_receipt.json
+   ├─ logs\dc_resistance\          # 模块日志（extract/solve）
+   └─ tasks\、.locks\               # 任务状态与锁
+```
+
+重跑口径（dc_resistance）：改 `source_dc.json`（电源）或 `set_dc.json`（容差）→ **只重跑 solve**；改材料（materials.json 属性/ID）、厚度（mapping.json）或网格（model_dc.msh）→ **重跑 extract + solve**。判断依据同共享材料库口径：materialId 是否变化。
 ## 八、Qt 客户端骨架（可直接抄）
 
 ```cpp
