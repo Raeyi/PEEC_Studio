@@ -191,7 +191,7 @@ task_layer.exe serve [--config <目录>] [--bin <目录>] [--module-root <目录
 **thermal_basic 两个 .sp 的归属（UI 交付口径，2026-11-20 thermal 2.0.1）**：
 - `extract` 产 **`Result/thermal/extract/ThermalCore.sp`**（无源无边界**基础网表**）→ 供**厦大可视化展示**接入（外部工具，后续接入；平台不消费此件）。
 - `apply` 产 **`Result/thermal/apply/ThermalNetList.sp`**（加了边界/热源的**最终 ALPS 网表**）→ 供 **alpsrunner 远端求解**（alps 阶段的 `--input`）。
-- 因此「只出基础网表给可视化」= 跑 `extract`（selection 子集）；「出最终网表给求解」= 跑 `extract`+`apply`。alps/post 为 optional（缺 ALPS 配置/私钥或 OP0 时按 `QS-TL-SKIP-NOINPUT` 跳过，不阻断主链）。
+- 「只出基础网表给可视化」= 跑 `extract`（selection 子集）；「出最终网表给求解」= 跑 `extract`+`apply`。alps/post 为 optional（缺 ALPS 配置/私钥或 OP0 时按 `QS-TL-SKIP-NOINPUT` 跳过，不阻断主链）。
 ]}}
 ```
 
@@ -201,7 +201,7 @@ stage 对象字段：`id / module / name / optional / dependsOn` 必有；以下
 - `ref`（P2 起）：阶段库引用（schemaVersion 2 形态的物化溯源；v1 内联形态无此字段）；
 - `params`（P2 起）：object，阶段参数（阶段库 + 本地覆盖按键级合并的物化结果），启动时按 `--key value` 追加进模块 CLI；
 - `userGate`（P1.5 起）：闸门定义（结构与 `task.provideInput` 见下文“用户闸门”小节）。
-- `publishes`（2026-11-12 起；**docs_1.9 起 thermal 已废止**）：对象按键合并，本地键赢；键 = 模块 artifact ref，值 = dataRoot 相对落位路径——阶段 exit 0 后平台按 copy 语义落位。旧例 thermal.extract 发布 `Model/ThermalNetList.sp` 已废止（2.0.1 起网表无 publishTo，alps 经 `Result/thermal/apply/ThermalNetList.sp` 直读，见上 thermal_basic 说明）。
+- `publishes`（2026-11-12 起）：对象按键合并，本地键赢；键 = 模块 artifact ref，值 = dataRoot 相对落位路径——阶段 exit 0 后平台按 copy 语义落位。这是 schema 机制（模块 manifest `produced[].publishTo` 或阶段库/阶段 `publishes` 均可声明）。**docs_1.9 直读模式起，EM 网格与热网表都不再走此机制**（gds2geo mesh 与 thermal apply 产物均无 publishTo，模块直接读 `Result/` 下产物），当前 `pipelines.json` 各流水线均不声明 `publishes`；保留此字段是为兼容仍需 copy 落位的模块。
 - `op0Import`（2026-11-12 起）：对象 `{to}`（OP0 目标，dataRoot 相对路径，须为 `Model/`/`Setting/`/`Result/` 下）——阶段模块 exit 0 后平台执行 OP0 导入：run bundle 前后差集 + `run_summary.json` 8 字段门 + `SHA256SUMS.txt` 逐条复核 + I7 三向新鲜度守卫；成功落位 OP0 并在同目录写审计件 `import_receipt.json`，失败该阶段置 Failed、下游阻断（`QS-TL-ALPS-*`，见 §6.2 与 ERROR_CODES §2.8/§3.5）；库定义为默认，本地有则整对象赢（无按键合并）。
 
 #### 阶段库与 ref 组合（`pipelines.json` schemaVersion 2，P2 起）
@@ -238,11 +238,11 @@ pipeline 的阶段条目此时写 `{id, ref, dependsOn, [本地覆盖]}`；`ref`
 
 | pipeline | 说明 |
 |---|---|
-| `gds_full` | **建模**：源模型 → 几何准备 → 电磁网格 → 热网格（r2 四段接线：geo_em/geo_thermal/mesh_em/mesh_thermal）；EM 主网格由任务层 **publisher 自动落位到 `Model/model_em.msh`**（**1.4.0 起不再产 `Model/matdb.json`**——材料库改平台共享库 `mdbms/materials.json` + 每网格 `mapping.json`，待新求解器 EXE 消费；旧 compact_em / thermal 硬消费 matdb.json 的链断输入），热网格保留在 `Result/gds2geo/thermal_msh/`（r2 布局，无 handoff）。gmsh 4.11.1（随模块位于 tools/gmsh/）由 task_layer 经子进程环境变量 `GDS2GEO_GMSH_EXECUTABLE` 自动注入，UI 无需处理 |
+| `gds_full` | **建模**：源模型 → 几何准备 → 电磁网格 → 热网格（r2 四段接线：geo_em/geo_thermal/mesh_em/mesh_thermal）；EM 主网格产出 `Result/gds2geo/em_msh/model_em.msh`、材料走共享库 `mdbms/materials.json`（sv2，docs_1.9 直读，无 publisher 落位 `Model/`）；热网格保留在 `Result/gds2geo/thermal_msh/`（docs_1.9 布局，无 handoff）。gmsh 4.11.1（随模块位于 tools/gmsh/）由 task_layer 经子进程环境变量 `GDS2GEO_GMSH_EXECUTABLE` 自动注入，UI 无需处理 |
 | `peec_basic` | **电磁**：PEEC 提取 → 频域求解 → 源/场后处理（post 段可选）；S 参数绘图由前端完成（plot 阶段自 2026-11-04 / v1.1 起移除；绘图程序与 Touchstone 导出随 compact_em v1.3 一并取消，2026-11-05 起生效） |
-| `thermal_basic` | **热**：热路提取（thermal.extract，必需；阶段库 `publishes` 发布网表到 `Model/ThermalNetList.sp`，copy 语义）→ ALPS 远端仿真（alps.simulate，可选：ALPS 三件 `Model/ThermalNetList.sp` + `Setting/ALPSRunner.json` + `Setting/alpsrunner.key` 缺失 → `QS-TL-SKIP-NOINPUT`，可选上游跳过不连带阻断）→ 温度后处理（thermal.post，可选；requires `Result/thermal/alps/thermal.op0`（**thermal 1.0.9 起标准位置**，无旧路径回退）+ `Result/thermal/extract/ThermalNetList.sp`）。输入全部来自上游：热网格经 stage `artifacts` 路由到 `Result/gds2geo/thermal_msh/model_thermal.msh`，材料用 `Model/matdb.json`（**1.4.0 起 gds_full 不再发布**——旧 thermal 1.0.9 EXE 硬消费该件 schemaVersion 3，链断输入；待新求解器 EXE 消费平台共享库 `mdbms/materials.json` + `mapping.json` 后重建热链），热链三件由 UI 写入：`Model/source_thermal.json`（**thermal 1.0.7 起支持简化 schemaVersion 3**（仅 sources：volume_ids 上 total_power，允许空数组，体材料按 mesh Physical 标签 + matdb 自动装配，无需 thermal 提取对象）**与原 schemaVersion 2**（热源 + thermal 提取对象（体域/薄层/材料关联），1.0.6 起引入；1.0.5 时代提取控制为独立文件 `Result/thermal/thermal_extract_control.json`，已取消））+ `Model/boundary_thermal.json`（必需；**1.0.7 起支持 schemaVersion 2**（default adiabatic + boundaries：fixed_temperature（任意面，含内部面）/ convection（h_W_m2K + ambient_temperature_K））**与原 schemaVersion 1**（1.0.5 起独立文件；1.0.1 时代内嵌于 source_thermal.json））+ `Setting/set_thermal.json`（SPICE 仿真设置 analysis/probe，thermal 1.0.5 起；1.0.9 起含可选 `mesh_length_unit`：m/mm/um，两阶段读取；1.0.9 起另支持可选薄膜覆写件 `Model/thinfilm_thermal.json`，缺位 = 不覆写）；程序按成对版本解析（source 2 配 boundary 1、3 配 2；错配 → 模块 exit 2 QS-TH-FMT-INPUT）；最简单算例（无热源、两个固定温度面）= `dev/cases/thermal/heater`（schema 3 空 sources + schema 2 边界；验收 6089 节点 / 608 @500 K / 1961 @293.15 K / 0 W；post 6089/6089，max 500 K，min 293.145 K）；OP0 标准位置（**1.0.9 起 `Result/thermal/alps/thermal.op0`**，`Model/thermal.op0` 废止；1.0.5 时代 `Result/thermal/post/` 早已废止）：alps 缺位时用预置工作点（离线/回归形态），alps 成功时由平台导入步骤落位（run_summary 8 字段门 + SHA256SUMS 复核 + I7 三向新鲜度守卫，同目录审计件 `import_receipt.json`）；post 不检查网表来源（1.0.7 起，1.0.9 延续），1.0.8 起映射缺温用最近已知温度网格节点就近填补（CSV `value_source` 列标记，不自动补值 → 无法填补 exit 2 `QS-TH-FMT-INPUT`；1.0.7 严格校验为旧版行为） |
-| `gds_geoedit` | **几何编辑（按需，gds2geo 1.4.0，2026-11-19 集成起）**：单阶段 `geoedit`（geoedit.exe；gmsh 4.11.1 与 gds_full 同口径注入：子进程 env `GDS2GEO_GMSH_EXECUTABLE` 指 `tools/gmsh/gmsh.exe` + PATH 前置 `tools/gmsh/`）。前置：UI 在 `Model/geoedit/` 备妥正式导出**两件**（`model.geo` / `mapping.json`——1.4.0 起 geoedit 输入/输出由三件改两件，去 `model.json`/`matdb.json`；由 `gds2geo --target em|thermal --geo-name model.geo --mapping-name model_mapping.json` 正式导出后宿主放入；**勿手改签名包成员**）+ `Model/geoedit_request.json`（add-point / add-line / add-surface，坐标按输入 dim）后触发；输出 = `Result/gds2geo/geoedit/` 同名两件（GEO + mapping schemaVersion 2，坐标沿用输入 dim）；输入缺失 → 阶段跳过（`QS-TL-SKIP-NOINPUT`，不阻断）；编辑后须重绑/重网格（vendor acceptance）；平台不自动发布 `Model/`（重绑由 UI 负责） |
-| `gds_repair` | **网格检测与修复（按需，gds2geo 1.4.0，2026-11-19 集成起）**：四阶段严格串行 `mshcheck` → `mshfix_plan` → `mshfix_heal` → `mshfix_verify`（mshcheck.exe 0.26.0 / mshfix.exe 1.14.0；mshfix 直接 PE 依赖 `tools/gmsh/gmsh-4.11.dll`——平台经 modules.json 声明式 `pathPrepend` 前置子进程 PATH，`GDS2GEO_GMSH_EXECUTABLE` 仅选 exe、不解决 DLL 加载）。前置：UI 在 `Model/mshfix/` 备妥 `input.msh`（源 MSH）+ `input.geo`（与 input.msh **同源配对**的正式导出 GEO）后触发；输出 = `Result/gds2geo/mshcheck/detection.json` → `mshfix_plan/plan.json` → `mshfix_heal/healed.msh` + `healing_report.json` → `mshfix_verify/verification.json`（各阶段输出父目录平台宿主预建）。边界：mshfix 1.14.0 **支持 4.1 混合网格 + Tet4**（1.3.0_fix 时代「拒绝 $GDS2GEOUnits/Tet4 源 MSH」约束解除，geo2msh 常规带 dim 产出可直接接入）；mshfix exit 码 0-8；计划后检查 unsupported 与可执行动作——无改动/无 connect 计划保留原网格、**不调 heal**（plan exit 2）；mshcheck `--check all` = 完成（issueCount 可非零，**完成 ≠ 网格干净**，网格 + 连通性检查）；**acceptance：verify exit 0 且 success=true、detectorIssueCount / detectorTopologyIssueCount 均为 0、validationGates 全过**方接受修复结果；`--detector` 已随 manifest 绑定包内 mshcheck.exe；输入缺失 → 对应阶段跳过（`QS-TL-SKIP-NOINPUT`，不阻断）；发布/材料/端口/热边界重绑由平台（UI 侧）负责 |
+| `thermal_basic` | **热**：热路提取（thermal.extract，必需；产基础网表 `Result/thermal/extract/ThermalCore.sp` 供厦大可视化）→ 条件更新（thermal.apply，必需；加边界/热源产最终网表 `Result/thermal/apply/ThermalNetList.sp`，无 publishTo，docs_1.9 直读）→ ALPS 远端仿真（alps.simulate，可选：ALPS 三件 `Result/thermal/apply/ThermalNetList.sp` + `Setting/ALPSRunner.json` + `Setting/alpsrunner.key` 缺失 → `QS-TL-SKIP-NOINPUT`，可选上游跳过不连带阻断）→ 温度后处理（thermal.post，可选；requires `Result/thermal/alps/thermal.op0`（**thermal 1.0.9 起标准位置**，无旧路径回退）+ `Result/thermal/apply/ThermalNetList.sp`）。输入全部来自上游：热网格经 stage `artifacts` 路由到 `Result/gds2geo/thermal_msh/model_thermal.msh`，材料用共享库 `mdbms/materials.json`（sv2，docs_1.9 直读），热链三件由 UI 写入：`Model/source_thermal.json`（**thermal 1.0.7 起支持简化 schemaVersion 3**（仅 sources：volume_ids 上 total_power，允许空数组，体材料按 mesh Physical 标签 + matdb 自动装配，无需 thermal 提取对象）**与原 schemaVersion 2**（热源 + thermal 提取对象（体域/薄层/材料关联），1.0.6 起引入；1.0.5 时代提取控制为独立文件 `Result/thermal/thermal_extract_control.json`，已取消））+ `Model/boundary_thermal.json`（必需；**1.0.7 起支持 schemaVersion 2**（default adiabatic + boundaries：fixed_temperature（任意面，含内部面）/ convection（h_W_m2K + ambient_temperature_K））**与原 schemaVersion 1**（1.0.5 起独立文件；1.0.1 时代内嵌于 source_thermal.json））+ `Setting/set_thermal.json`（SPICE 仿真设置 analysis/probe，thermal 1.0.5 起；1.0.9 起含可选 `mesh_length_unit`：m/mm/um，两阶段读取；1.0.9 起另支持可选薄膜覆写件 `Model/thinfilm_thermal.json`，缺位 = 不覆写）；程序按成对版本解析（source 2 配 boundary 1、3 配 2；错配 → 模块 exit 2 QS-TH-FMT-INPUT）；最简单算例（无热源、两个固定温度面）= `dev/cases/thermal/heater`（schema 3 空 sources + schema 2 边界；验收 6089 节点 / 608 @500 K / 1961 @293.15 K / 0 W；post 6089/6089，max 500 K，min 293.145 K）；OP0 标准位置（**1.0.9 起 `Result/thermal/alps/thermal.op0`**，`Model/thermal.op0` 废止；1.0.5 时代 `Result/thermal/post/` 早已废止）：alps 缺位时用预置工作点（离线/回归形态），alps 成功时由平台导入步骤落位（run_summary 8 字段门 + SHA256SUMS 复核 + I7 三向新鲜度守卫，同目录审计件 `import_receipt.json`）；post 不检查网表来源（1.0.7 起，1.0.9 延续），1.0.8 起映射缺温用最近已知温度网格节点就近填补（CSV `value_source` 列标记，不自动补值 → 无法填补 exit 2 `QS-TH-FMT-INPUT`；1.0.7 严格校验为旧版行为） |
+| `gds_geoedit` | **几何编辑（按需，gds2geo 1.3.0_fix，2026-11-16 hotfix 起）**：单阶段 `geoedit`（geoedit.exe；gmsh 4.11.1 与 gds_full 同口径注入：子进程 env `GDS2GEO_GMSH_EXECUTABLE` 指 `tools/gmsh/gmsh.exe` + PATH 前置 `tools/gmsh/`）。前置：UI 在 `Model/geoedit/` 备妥正式导出三件（`model.geo` / `model.json` / `matdb.json`——由 `gds2geo --target em|thermal --geo-name model.geo` 正式导出后宿主放入；**勿手改签名包成员**）+ `Model/geoedit_request.json`（add-point / add-line / add-surface，坐标按输入 dim）后触发；输出 = `Result/gds2geo/geoedit/` 同名三件（GEO/JSON schemaVersion 4、MATDB 3，坐标沿用输入 dim）；输入缺失 → 阶段跳过（`QS-TL-SKIP-NOINPUT`，不阻断）；编辑后须重绑/重网格（vendor acceptance）；平台不自动发布 `Model/`（重绑由 UI 负责） |
+| `gds_repair` | **网格检测与修复（按需，gds2geo 1.3.0_fix，2026-11-16 hotfix 起）**：四阶段严格串行 `mshcheck` → `mshfix_plan` → `mshfix_heal` → `mshfix_verify`（mshcheck.exe 0.23.0 / mshfix.exe 1.5.0；mshfix 直接 PE 依赖 `tools/gmsh/gmsh-4.11.dll`——平台经 modules.json 声明式 `pathPrepend` 前置子进程 PATH，`GDS2GEO_GMSH_EXECUTABLE` 仅选 exe、不解决 DLL 加载）。前置：UI 在 `Model/mshfix/` 备妥 `input.msh`（源 MSH）+ `input.geo`（与 input.msh **同源配对**的正式导出 GEO）后触发；输出 = `Result/gds2geo/mshcheck/detection.json` → `mshfix_plan/plan.json` → `mshfix_heal/healed.msh` + `healing_report.json` → `mshfix_verify/verification.json`（各阶段输出父目录平台宿主预建）。边界：mshfix **拒绝含 `$GDS2GEOUnits`/Tet4 的源 MSH**（勿将 geo2msh 常规带 dim 产出直接接入、勿剥离单位/体单元绕过校验）；计划后检查 unsupported 与可执行动作——无改动/无 connect 计划保留原网格、**不调 heal**（plan exit 2）；mshcheck exit 0 = 完成（issueCount 可非零，**完成 ≠ 网格干净**，仅 Tri3 表面检查）；**acceptance：verify exit 0 且 success=true、detectorIssueCount / detectorTopologyIssueCount 均为 0、validationGates 全过**方接受修复结果；`--detector` 已随 manifest 绑定包内 mshcheck.exe；输入缺失 → 对应阶段跳过（`QS-TL-SKIP-NOINPUT`，不阻断）；发布/材料/端口/热边界重绑由平台（UI 侧）负责 |
 
 进度说明：计算层模块没有百分比/进度条接口，任务层的进度是**阶段级**的（`task.stage.started` / `task.stage.log` / `task.stage.finished`），详见下文"五（补充）、进度与日志的边界"。
 模块能否真正运行（程序是否找得到）用 `modules.list` 的 `available` 字段判断（见 4.2）。
@@ -252,10 +252,9 @@ pipeline 的阶段条目此时写 `{id, ref, dependsOn, [本地覆盖]}`；`ref`
 端口只能由人在网格上选，所以**不是一条流水线跑到底**，而是四步：
 
 ```text
-① UI: task.run gds_full          → publisher 自动落位 Model/model_em.msh
-                                   （1.4.0 起不再产 matdb.json，材料库改平台共享库 mdbms/；
-                                   此时还没有端口文件，建模照样成功；旧网格自动替换）
-② UI: 加载 model_em.msh 渲染      → 用户选三角面 → 写 Model/source_em.json（规范名，v1.2）
+① UI: task.run gds_full          → 电磁网格产出 Result/gds2geo/em_msh/model_em.msh（docs_1.9 直读，不再 publisher 落位 Model/）
+                                   （此时还没有端口文件，建模照样成功；材料走共享库 mdbms/materials.json sv2，不再产案例专属 matdb.json）
+② UI: 加载 Result/gds2geo/em_msh/model_em.msh 渲染 → 用户选三角面 → 写 Model/source_em.json（meshFile 指向该 Result 网格 + 其 SHA-256）
                                    同时写求解设置（EM 链只读 Setting/set_em.json，平铺 schemaVersion=1；compact_em v1.3 起生效（2026-11-05），旧 set.json 不再读取）
                                    （格式见 DATA_LAYOUT §八；样例随平台交付包 templates/ 与案例包提供）
 ③ UI: inputs.validate（可选）     → 跑前体检：文件存在 + 端口↔网格 SHA-256 绑定
@@ -265,7 +264,7 @@ pipeline 的阶段条目此时写 `{id, ref, dependsOn, [本地覆盖]}`；`ref`
 热链同样在 gds_full 之后展开（热网格不经过 `Model/`，直接引用 gds2geo 的产物）：
 
 ```text
-① UI: task.run gds_full              → 热网格产出在 Result/gds2geo/thermal_msh/（matdb 含热物性）
+① UI: task.run gds_full              → 热网格产出在 Result/gds2geo/thermal_msh/（热物性走共享库 mdbms/materials.json sv2）
 ② UI: 写求解设置            → v1.2 时代：set.json 增加 "thermal" 对象；thermal 1.0.6 起：写 Setting/set_thermal.json（SPICE 仿真设置）；提取控制（thermal 对象）内嵌于 Model/source_thermal.json（schemaVersion 2；1.0.7 起亦可用简化 schemaVersion 3——无 thermal 对象，见 heater 算例）
                                         （tetrahedral_domains / thin_layers，elementary 实体 ID；
                                         薄层 material_footprints 必须完整铺满 reference_surfaces）
@@ -273,9 +272,9 @@ pipeline 的阶段条目此时写 `{id, ref, dependsOn, [本地覆盖]}`；`ref`
                                         Result/gds2geo/thermal_msh/model_thermal.msh + 其 SHA-256，
                                         sources/fixed_temperature 用网格 elementary ID
 ③ UI: task.run thermal_basic         → 热路提取 →（alps 可选：ALPSRunner.json / alpsrunner.key 缺失则跳过）→ 温度后处理（post 无 OP0 时自动跳过；alps 缺位时用预置工作点）
-④ 工作点动态化（thermal 1.0.9 起）：alps 阶段提交 Model/ThermalNetList.sp（任务层经 stage
-            publishes 落位）经 SSH 到远端 IC618 做 ALPS 仿真；exit 0 后任务层导入步骤（run_summary 门 +
-            SHA256SUMS 复核 + I7 三向新鲜度守卫）把 OP0 落位 Result/thermal/alps/thermal.op0
+④ 工作点动态化（thermal 2.0.1 起）：alps 阶段提交 Result/thermal/apply/ThermalNetList.sp（apply 产物，
+            无 publishTo 直读）经 SSH 到远端 IC618 做 ALPS 仿真；exit 0 后任务层导入步骤（run_summary 门 +
+            SHA256SUMS 复核 + I7 三向新鲜度守卫，改核 apply 绑定件 thermal_apply_binding.json）把 OP0 落位 Result/thermal/alps/thermal.op0
             （无旧路径回退；独立通道 alps.importOp0 / CLI alps-import-op0；
             thermal_run.json / 独立控制件均已取消）
 ```
@@ -299,9 +298,8 @@ pipeline 的阶段条目此时写 `{id, ref, dependsOn, [本地覆盖]}`；`ref`
 几点约定：
 
 - ① ~ ④ 必须用**同一个 `dataRoot`**；
-- 正式件落位（`Result/gds2geo/em/` → `Model/`）由任务层 publisher 按 manifest `publishTo`
-  自动执行并**保证 `Model/` 下只有一份 `*.msh`**（多份 EM 会直接报 `QS-FMT-INPUT-AMBIGUOUS`）；
-  旧版的 `internal.handoff` 模块已移除，UI 不需要再触发任何交接动作；
+- **docs_1.9 直读模式**：模块直接从 `Result/<providerId>/<stageId>/` 读输入（电磁网格 `Result/gds2geo/em_msh/model_em.msh`、材料 `mdbms/materials.json`），**不再有 publisher 落位 `Model/` 环节、也不再有「`Model/` 下只有一份 `*.msh`」约束**（正式件不进 `Model/`，`Model/` 只放用户输入件）；
+  旧版的 `internal.handoff` 模块与 publisher 落位均已移除，UI 不需要再触发任何交接动作；
 - ③ 不是必须的，但强烈推荐——否则端口与网格的 SHA-256 绑定错误要到后端运行中才会被发现
   （报 `QS-IO-FILE-CORRUPTED`）。
 
@@ -318,7 +316,7 @@ pipeline 的阶段条目此时写 `{id, ref, dependsOn, [本地覆盖]}`；`ref`
 ```json
 {"jsonrpc":"2.0","id":3,"result":{
   "valid":false,
-  "checked":["D:/cases/demo/DATA/Model/model_em.msh", "..."],
+  "checked":["D:/cases/demo/DATA/Result/gds2geo/em_msh/model_em.msh", "D:/cases/demo/DATA/mdbms/materials.json"],
   "issues":[{"path":"D:/cases/demo/DATA/Model/source_em.json",
              "reason":"missing","detail":"file does not exist"}],
   "warnings":[]
@@ -479,7 +477,7 @@ UI 断连按既有 inputClosed→cancel 逻辑收尾。
 
 要点：
 
-- `triangleIds` 必须取自**当前这份网格**（UI 加载 `Model/model_em.msh` 渲染后让用户选）；
+- `triangleIds` 必须取自**当前这份网格**（UI 加载 `Result/gds2geo/em_msh/model_em.msh` 渲染后让用户选，docs_1.9 直读）；
 - `direction` 必须指向从 `triangleIds[0]` 到 `triangleIds[1]` 的方向，否则 EM 报 `QS-BC-PORT-MAPPING_AMBIGUOUS`；
 - **`meshSha256` 必须非空且等于实际网格的 SHA-256**，EM 会逐个校验：
 
@@ -491,8 +489,7 @@ UI 断连按既有 inputClosed→cancel 逻辑收尾。
   **推荐做法**：UI 写文件时自己算好网格 SHA-256（网格文件就是 UI 自己渲染的来源，
   算哈希很便宜），写完再调一次 `inputs.validate` 复核（绑定不符会直接报 issue）。
 
-- `Model/` 下只能有一份 `*.msh`：版图迭代会不断产出新网格，publisher 落位正式件时会
-  **自动替换上一轮的旧网格**，UI 不需要手动清理（否则 EM 报 `QS-FMT-INPUT-AMBIGUOUS`）。
+- **docs_1.9 直读模式**：EM 网格不再落位 `Model/`（正式件不进 `Model/`，`Model/` 只放用户输入件），compact_em 直接读 `Result/gds2geo/em_msh/model_em.msh`。版图迭代产出新网格时，旧网格由 gds2geo 在 `Result/gds2geo/em_msh/` 内自动覆盖，UI 不需要手动清理。
 
 **版图迭代时的失效检测**（重要）：网格重新生成后，端口文件里记的 `triangleIds` 可能与新网格
 不再对应。当前由 SHA-256 绑定检查兜底：`inputs.validate` 会报 `source_em.json` 绑定不符
@@ -507,7 +504,7 @@ UI 断连按既有 inputClosed→cancel 逻辑收尾。
 （DATA_LAYOUT：`Model/source_em.json`、`Setting/` 求解设置 等），不经过该通道**——
 为后续模块预留。
 
-- 当前 `peec_basic` 的输入全部是固定名：`Model/model_em.msh`、`Model/matdb.json`（schemaVersion 必须为 3）、
+- 当前 `peec_basic` 的输入全部是固定名：`Result/gds2geo/em_msh/model_em.msh`（docs_1.9 直读）、`mdbms/materials.json`（schemaVersion 2 共享库）、
   求解设置（`Setting/set_em.json`，平铺 schemaVersion=1，compact_em v1.3 起生效（2026-11-05）；旧 set.json 不再读取；
   compact_em v1.2 版起 set.txt 弃用；样例随平台交付包 templates/ 提供）；**v1.4（2026-11-10）起严格 schema 校验**：
   DIM/FS/FE 必填（计点模式另需 N_FP）；Solver_SET 仅 0；SAVE_BIN/SAVE_TXT/Taylor/MNA_WEIGHT/SOLVER_MEMORY_MB/SOLVER_THREADS
@@ -676,13 +673,13 @@ dataRoot = <部署根>/cases/<项目名>/DATA
 ```text
 <case>\DATA\
 ├── Model\        输入：model.gds + model_info.csv（平台契约仅 CSV，不接受 XTF；原生 CLI 的 XTF 子集平台不使用）
-│                 输出（publisher 自动落位）：model_em.msh（1.4.0 起不再产 matdb.json）
+│                 输出（docs_1.9 直读）：model_em.msh（Result/gds2geo/em_msh/）+ 材料共享库 mdbms/materials.json（sv2）
 ├── Result\
 │   ├── gds2geo\
-│   │   ├── em_geo\      电磁几何：model_em.geo / model_em_mapping.json（1.4.0 文件入口，无 matdb）
-│   │   ├── thermal_geo\ 热几何：model_thermal.geo / model_thermal_mapping.json（1.4.0 文件入口，无 matdb）
-│   │   ├── em_msh\      电磁网格：model_em.msh（主网格由任务层 publisher 自动落位 Model/；1.4.0 无 matdb）
-│   │   └── thermal_msh\ 热网格：model_thermal.msh（1.4.0 无 matdb）
+│   │   ├── em_geo\      电磁几何：model_em.geo / model_em.json / matdb.json
+│   │   ├── thermal_geo\ 热几何：model_thermal.geo / model_thermal.json / matdb.json
+│   │   ├── em_msh\      电磁网格：model_em.msh（docs_1.9 直读，无 publisher 落位 Model/；材料走共享库 mdbms/）
+│   │   └── thermal_msh\ 热网格：model_thermal.msh / matdb.json（r2 起必需）
 │   ├── logs\gds2geo\  日志/诊断/私有暂存（无锁文件，系统命名互斥量；任务层经 --runtime-dir 写入）
 │   └── tasks\<taskId>\  state.json + task.log
 └── .locks\       锁文件（规范位置）
@@ -701,9 +698,9 @@ case\
 ├─ Model\
 │  ├─ source_thermal.json             # 热源（schema 3 空 sources 或 schema 2）
 │  ├─ boundary_thermal.json           # 边界（schema 2）
-│  ├─ matdb.json                      # 材料库（旧 gds_full 发布；1.4.0 起不再产出，待新求解器 EXE 消费共享库）
+│  ├─ matdb.json                      # 材料库（gds_full 发布）
 │  ├─ model_thermal.msh               # 热网格（gds2geo 产出）
-│  ├─ ThermalNetList.sp               # 平台发布件：extract 阶段库 publishes（copy；alps 固定输入）
+│  ├─ ThermalNetList.sp               # apply 产物：最终 ALPS 网表（Result/thermal/apply/，无 publishTo；alps --input 直读）
 │  └─ thinfilm_thermal.json（可选）   # 1.0.9 薄膜覆写件，缺位 = 不覆写
 ├─ Setting\
 │  ├─ set_thermal.json                # SPICE 设置（+ 可选 mesh_length_unit：m/mm/um）
@@ -718,7 +715,7 @@ case\
    └─ tasks\、.locks\                 # 任务状态与锁
 ```
 
-工作点链路（2026-11-12 起）：extract 发布网表 → alps 可选（ALPS 三件缺位 → `QS-TL-SKIP-NOINPUT`，可选上游跳过不阻断；运行时经 SSH 远端 IC618 仿真，exit 0 后平台导入步骤落位 OP0 + 同目录 `import_receipt.json`，I7 三向新鲜度守卫）→ post 读标准位置 `Result/thermal/alps/thermal.op0`（无旧路径回退）+ extract 网表。独立通道：JSON-RPC `alps.importOp0` / CLI `alps-import-op0`（同一导入逻辑）。
+工作点链路（2026-11-20 起，thermal 2.0.1）：extract 产基础网表 `ThermalCore.sp`（供厦大可视化）→ apply 加边界/热源产最终网表 `Result/thermal/apply/ThermalNetList.sp`（无 publishTo）→ alps 可选（读 apply 网表 --input；ALPS 三件缺位 → `QS-TL-SKIP-NOINPUT`，可选上游跳过不阻断；运行时经 SSH 远端 IC618 仿真，exit 0 后平台导入步骤落位 OP0 + 同目录 `import_receipt.json`，I7 三向新鲜度守卫改核 apply 绑定件 `thermal_apply_binding.json`）→ post 读标准位置 `Result/thermal/alps/thermal.op0`（无旧路径回退）+ apply 网表。独立通道：JSON-RPC `alps.importOp0` / CLI `alps-import-op0`（同一导入逻辑）。
 
 ---
 
