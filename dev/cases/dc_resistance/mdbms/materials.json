@@ -1,0 +1,25 @@
+{
+  "materials": [
+    {
+      "id": 2,
+      "name": "ZirconiumNitride",
+      "properties": {
+        "conductivity": {
+          "model": {
+            "type": "constant",
+            "value": 387000.0
+          },
+          "unit": "S/m"
+        },
+        "density": {
+          "model": {
+            "type": "constant",
+            "value": 7000.0
+          },
+          "unit": "kg/m^3"
+        }
+      }
+    }
+  ],
+  "schemaVersion": 2
+}

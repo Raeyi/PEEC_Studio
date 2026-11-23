@@ -1,0 +1,40 @@
+{
+  "entities": [
+    {
+      "dimension": 2,
+      "id": 1,
+      "materialId": 2,
+      "thickness": 0.12000000000000002,
+      "type": "C"
+    },
+    {
+      "dimension": 2,
+      "id": 2,
+      "materialId": 2,
+      "thickness": 0.12000000000000002,
+      "type": "C"
+    },
+    {
+      "dimension": 2,
+      "id": 3,
+      "materialId": 2,
+      "thickness": 0.12000000000000002,
+      "type": "C"
+    },
+    {
+      "dimension": 2,
+      "id": 4,
+      "materialId": 2,
+      "thickness": 0.12000000000000002,
+      "type": "C"
+    },
+    {
+      "dimension": 2,
+      "id": 5,
+      "materialId": 2,
+      "thickness": 0.12000000000000002,
+      "type": "C"
+    }
+  ],
+  "schemaVersion": 2
+}

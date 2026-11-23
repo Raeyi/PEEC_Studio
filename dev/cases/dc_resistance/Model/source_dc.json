@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1,
+  "source": {"surfaceId": 2, "voltageV": 1.0},
+  "return": {"surfaceId": 4, "voltageV": 0.0}
+}
