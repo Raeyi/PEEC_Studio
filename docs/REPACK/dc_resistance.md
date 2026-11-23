@@ -3,7 +3,7 @@
 > 本文件为长期滚动日志：每次重打包请求一轮，最新一轮在最上面。每轮固定三段：**问题清单 → 交付要求 → 回执**（E2E 结果 / 偏差 / 收口状态），回执写回即该轮关闭。
 > 关联活契约：`DATA_LAYOUT.md`（v1.8）/ `MODULE_MANIFEST_SPEC.md`（v1.4）；包内模块当前版本：**2.0.1（2026.11.20，apiVersion 13，docs_1.9 契约）**。dc_resistance 为直流电阻独立模块（标称材料下的基础电阻提取与内部求解），与 EM/热链路无运行时耦合（热到电为后续独立集成）。
 
-## 第 1 轮（2026-11-23，dc_resistance 2.0.1 首集成 → 已集成收口）
+## 第 1 轮（2026-11-23，dc_resistance 2.0.1 首集成 → 已集成收口，重切 v2.6.0_rc 候选待测）
 
 状态：**已收口（2026-11-23 平台侧集成）** —— 2.0.1（apiVersion 13，docs_1.9）已收到并集成。本轮是 dc_resistance 首集成：2 EXE（DCGeometryExtract / DCResistanceSolve）两段 extract→solve，直读 `Model/model_dc.msh` + 共享库 `mdbms/materials.json`（sv2）+ `Model/mapping.json`（sv2），产 `Result/dc_resistance/{DCGeometryExtract,DCResistanceSolve}/`，无 publisher 落位 `Model/`。delivery-acceptance.json SHA256 逐件 **5/5 MATCH**（DCGeometryExtract.exe / DCResistanceSolve.exe / module.manifest.json / README.md / ERROR_CODES.md）。vendor 算例已跑（8666 电三角形 / 12734 支路，1 V 下源电流 ≈0.0276237708843 A、总焦耳功率同值）。
 
@@ -29,4 +29,4 @@
 - **docs_1.9 对齐**：manifest apiVersion 13、revisionId `docs1.9-dc-base-netlist-20261123`、releaseBatch 2026-11-23；直读直出，无 publisher 落位 `Model/`。
 - **算例已跑**：vendor 算例 `dev/cases/dc_resistance/` 含 extract + solve 全链输出件（DC_Base.sp / geometry.dcbin / 几何系数 + solve_report.json / 支路电流 / 节点电压 / 三角形功率 / 全局电阻），8666 电三角形 / 12734 支路。
 - **偏差**：无。
-- **收口状态**：已收口（2026-11-23）。模块件入库、流水线、路由、模板、算例、UI_API.md、规范白名单（60 条目）全部就位；v2.6.0 定版。
+- **收口状态**：已收口（2026-11-23）。模块件入库、流水线、路由、模板、算例、UI_API.md、规范白名单（60 条目）全部就位；**重切 v2.6.0_rc 候选版（同版 zip 同名覆盖，白名单 53→60），待 UI 测试通过后方定版 v2.6.0**。
