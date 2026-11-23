@@ -17,9 +17,9 @@
 - `<类别>`：错误类别（如 IO / FMT / VAL / MESH / MAT / BC / SRC / SOLV / POST / THERM / COMM / NUM / EXEC / CFG 等）；
 - `<错误名>`：具体错误名（大写下划线，自解释）。
 
-示例：`QS-PEEC-IO-FILE_NOT_FOUND`、`QS-TE-NUM-SOLVE`、`QS-COMM-MODULE-BUSY`。
+示例：`QS-PEEC-IO-FILE_NOT_FOUND`、`QS-DC-NUM-SOLVE`、`QS-COMM-MODULE-BUSY`。
 
-**域枚举**（§三 登记）：UI / IO / FMT / VAL / MESH / MAT / BC / SRC / SOLV / POST / THERM / COMM / INTERNAL / **TL**（task_layer 平台段）/ **TE**（dc_resistance 模块段，原 te）。
+**域枚举**（§三 登记）：UI / IO / FMT / VAL / MESH / MAT / BC / SRC / SOLV / POST / THERM / COMM / INTERNAL / **TL**（task_layer 平台段）/ **DC**（dc_resistance 模块段）。
 
 ## 三、码段登记（模块不得私自发明新码段）
 
@@ -29,7 +29,7 @@
 | gds2geo | `QS-GDS-*` | 几何/网格段 |
 | thermal | `QS-TH-*` | 热学段 |
 | alpsrunner | `QS-ALPS-*` | ALPS 远端段 |
-| dc_resistance（原 te） | `QS-TE-*` | 表面 RWG 电阻/温度后处理段 |
+| dc_resistance | `QS-DC-*` | 直流电阻段（extract/solve；apiVersion 13） |
 | task_layer（平台） | `QS-TL-*` | 平台调度/落位/归一段（如 `QS-TL-MOD-EXEC`） |
 
 模块只能在自己登记的码段内新增错误名；跨段或新域须先在本文档 §三 登记（平台侧改本文档 + 重切共享包）。
