@@ -1,35 +1,36 @@
 {
   "schemaVersion": 1,
   "moduleId": "dc_resistance",
-  "version": "2.0.1",
-  "apiVersion": 13,
-  "revisionId": "docs1.9-dc-base-netlist-20261123",
+  "version": "2.0.2",
+  "apiVersion": 14,
+  "revisionId": "docs1.9-dc-gds-em-mesh-20261123",
   "releaseBatch": "2026-11-23",
   "files": [
     {
       "path": "DCGeometryExtract.exe",
-      "sha256": "11f96c25035cdfb50b34a65c48d922f0e6adee8a1b73728143bc9b157c0a40fe",
-      "bytes": 440832
+      "sha256": "02ca232b08095592b64c766e81bafb04135a362607fb654fbb99c6643eeb2102",
+      "bytes": 438272
     },
     {
       "path": "DCResistanceSolve.exe",
-      "sha256": "d4dce2a219f298d5bdc97b57316b4782e31dc2faca7570620f35f8a3de601ade",
+      "sha256": "15a1468cbe8db813165d984ca6fb0f3aa17e754ae77e30bf7bbddb2305a02528",
       "bytes": 74702336
     },
     {
       "path": "ERROR_CODES.md",
-      "sha256": "28fa5c5efbf05eb21d0ea7384abfce4ec18e760966fd566020b242f0976dc3fa",
+      "sha256": "51ef2ffa575ac030f4533e9b399c66ecd2e78ac349c911783024ca7c1fa58bef",
       "bytes": 561
     },
     {
       "path": "module.manifest.json",
-      "sha256": "a6f91b16df426dff7432cdc5bacbe2308712259dc154ae3578acd9f82792cff8",
-      "bytes": 7310
+      "sha256": "34e01041c87f5aee3231870ba38dbf444389cc8f44bfa3d986fb0793eea34618",
+      "bytes": 7789,
+      "platformOverride": "2026-11-24 平台侧覆写：consumed ref user/dc.mesh→gds2geo/mesh.em + user/dc.materials→mdbms/materials.json（设计 B，vendor 2.0.2 漏改三处 ref）；vendor 下一版重发时改回原版"
     },
     {
       "path": "README.md",
-      "sha256": "e732f21c7126176096536124563e929f866f47b82093483076e0fea76a4f5ce0",
-      "bytes": 2500
+      "sha256": "eb166dee7a372fda8fe3e9b55540c5c3885f6736eb1e4a319d0a4d50cfd59038",
+      "bytes": 5333
     }
   ]
 }

@@ -3,6 +3,33 @@
 > 本文件为长期滚动日志：每次重打包请求一轮，最新一轮在最上面。每轮固定三段：**问题清单 → 交付要求 → 回执**（E2E 结果 / 偏差 / 收口状态），回执写回即该轮关闭。
 > 关联活契约：`DATA_LAYOUT.md`（v1.8）/ `MODULE_MANIFEST_SPEC.md`（v1.4）；包内模块当前版本：**2.0.1（2026.11.20，apiVersion 13，docs_1.9 契约）**。dc_resistance 为直流电阻独立模块（标称材料下的基础电阻提取与内部求解），与 EM/热链路无运行时耦合（热到电为后续独立集成）。
 
+## 第 2 轮（2026-11-24，dc_resistance 2.0.2 / apiVersion 14 重发，设计 B：dc 直读 gds2geo EM 链产物 + 平台侧覆写 manifest）
+
+状态：**平台侧覆写已就位（2026-11-24）** —— 2.0.2（apiVersion 14，revisionId docs1.9-dc-gds-em-mesh-20261123）已收到并替换入 repo。vendor 改了 --mapping ref（user/dc.mapping → gds2geo/mapping.em），但 --mesh（extract+solve）和 --materials（extract）三处 ref 漏改（仍指 user/dc.mesh / user/dc.materials）。平台侧直接在 repo 的 dc_resistance/module.manifest.json 覆写这三处 ref（user/dc.mesh → gds2geo/mesh.em、user/dc.materials → mdbms/materials.json），delivery-acceptance.json 的 manifest SHA 同步更新（110e2852… → 34e01041…，7768 → 7789 B），并加 platformOverride 标注。**vendor 下一版重发时改回原版 manifest，平台撤覆写。**
+
+### 问题清单（vendor 2.0.2 漏改三处 ref）
+
+1. extract --mesh：{artifact:user/dc.mesh} → 应改 {artifact:gds2geo/mesh.em}（吃 gds2geo EM 网格，算例包已放 Result/gds2geo/em_msh/model_em.msh）。
+2. extract --materials：{artifact:user/dc.materials} → 应改共享库 mdbms/materials.json（sv2，EM/热/dc 同库同 ID）。
+3. solve --mesh：{artifact:user/dc.mesh} → 应改 {artifact:gds2geo/mesh.em}。
+4. --mapping 已改对：{artifact:user/dc.mapping} → {artifact:gds2geo/mapping.em}（不用动）。
+5. --source / --settings 不用改：{artifact:dc/source.def}（dc 自有件）+ {artifact:user/dc.settings}（用户求解设置，该是 user 件）。
+
+### 交付要求（vendor 下一版）
+
+1. manifest 的三处 ref 改齐（extract --mesh + --materials，solve --mesh）。
+2. artifacts.consumed 段 + dependsOn.artifacts 段同步改（user/dc.mesh → gds2geo/mesh.em、user/dc.materials → mdbms/materials.json）。
+3. EXE 零改动（DCGeometryExtract.exe / DCResistanceSolve.exe 的 --mesh / --mapping / --materials 参数行为不变）。
+4. delivery-acceptance.json 的 manifest SHA 同步更新。
+
+### 回执（平台侧覆写）
+
+- ref 覆写：repo 的 dc_resistance/module.manifest.json 已改三处 ref（user/dc.mesh → gds2geo/mesh.em ×3、user/dc.materials → mdbms/materials.json ×2），JSON 有效。
+- SHA 同步：delivery-acceptance.json 的 manifest SHA 110e2852… → 34e01041…（7768 → 7789 B），加 platformOverride 标注。
+- DATA_LAYOUT.md 同步：Model/ 删 model_dc.msh + mapping.json，source_dc.json 注明 dc 2.0.2 起直读 gds2geo EM 链产物；§十 补 v1.8 修订 2 条目。
+- 偏差：manifest 的三处 ref 是平台侧覆写（vendor 原版仍指 user 件），vendor 下一版改齐后撤覆写。
+- 收口状态：平台侧覆写已就位（2026-11-24），dc 2.0.2 可用；vendor 下一版重发时改回原版 manifest，平台撤覆写、用 vendor 原版。
+
 ## 第 1 轮（2026-11-23，dc_resistance 2.0.1 首集成 → 已集成收口，重切 v2.6.0_rc 候选待测）
 
 状态：**已收口（2026-11-23 平台侧集成）** —— 2.0.1（apiVersion 13，docs_1.9）已收到并集成。本轮是 dc_resistance 首集成：2 EXE（DCGeometryExtract / DCResistanceSolve）两段 extract→solve，直读 `Model/model_dc.msh` + 共享库 `mdbms/materials.json`（sv2）+ `Model/mapping.json`（sv2），产 `Result/dc_resistance/{DCGeometryExtract,DCResistanceSolve}/`，无 publisher 落位 `Model/`。delivery-acceptance.json SHA256 逐件 **5/5 MATCH**（DCGeometryExtract.exe / DCResistanceSolve.exe / module.manifest.json / README.md / ERROR_CODES.md）。vendor 算例已跑（8666 电三角形 / 12734 支路，1 V 下源电流 ≈0.0276237708843 A、总焦耳功率同值）。
