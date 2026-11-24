@@ -2,8 +2,8 @@
   "manifestVersion": 1,
   "id": "thermal",
   "name": "热路基础提取、条件更新与温度后处理",
-  "version": "2.0.1",
-  "apiVersion": 10,
+  "version": "2.0.3",
+  "apiVersion": 11,
   "minApiVersion": 1,
   "cli": {
     "executables": ["ThermalExtract.exe", "ThermalSimulate.exe", "ThermalPostProcess.exe"],
@@ -19,10 +19,10 @@
         "--output-dir", "{dataRoot}/Result/thermal/extract",
         "--mesh", "{artifact:user/thermal.mesh}",
         "--materials", "{artifact:user/thermal.materials}",
-        "--simulation-settings", "{artifact:user/thermal.simulation_settings}",
-        "--thin-film", "{dataRoot}/Model/thinfilm_thermal.json"
+        "--mapping", "{artifact:gds2geo/mapping.thermal}",
+        "--simulation-settings", "{artifact:user/thermal.simulation_settings}"
       ],
-      "allowedArgs": ["--mesh", "--materials", "--simulation-settings"],
+      "allowedArgs": ["--mesh", "--materials", "--mapping", "--simulation-settings"],
       "optional": false,
       "exitCodes": {"0":"ok","2":"input_or_configuration","3":"file_io","4":"numerical_validation","5":"runtime_services","6":"pipeline_locked"},
       "errorContract": {"type":"qs-json-stderr"},
@@ -37,13 +37,13 @@
         "--extract-dir", "{dataRoot}/Result/thermal/extract",
         "--mesh", "{artifact:user/thermal.mesh}",
         "--materials", "{artifact:user/thermal.materials}",
+        "--mapping", "{artifact:gds2geo/mapping.thermal}",
         "--source", "{artifact:thermal/source.def}",
         "--boundary", "{artifact:thermal/boundary.def}",
         "--simulation-settings", "{artifact:user/thermal.simulation_settings}",
-        "--thin-film", "{dataRoot}/Model/thinfilm_thermal.json",
         "--joule-source", "{override:--joule-source}"
       ],
-      "allowedArgs": ["--source", "--boundary", "--joule-source"],
+      "allowedArgs": ["--mapping", "--source", "--boundary", "--joule-source"],
       "optional": false,
       "exitCodes": {"0":"ok","2":"input_or_configuration","3":"file_io","4":"numerical_validation","5":"runtime_services","6":"pipeline_locked"},
       "errorContract": {"type":"qs-json-stderr"},
@@ -60,13 +60,13 @@
         "--apply-dir", "{dataRoot}/Result/thermal/apply",
         "--mesh", "{artifact:user/thermal.mesh}",
         "--materials", "{artifact:user/thermal.materials}",
+        "--mapping", "{artifact:gds2geo/mapping.thermal}",
         "--source", "{artifact:thermal/source.def}",
         "--boundary", "{artifact:thermal/boundary.def}",
         "--simulation-settings", "{artifact:user/thermal.simulation_settings}",
-        "--thin-film", "{dataRoot}/Model/thinfilm_thermal.json",
         "--op0", "{dataRoot}/Result/thermal/alps/thermal.op0"
       ],
-      "allowedArgs": ["--op0"],
+      "allowedArgs": ["--mapping", "--op0"],
       "optional": true,
       "exitCodes": {"0":"ok","2":"input_or_configuration","3":"file_io","4":"numerical_validation","5":"runtime_services","6":"pipeline_locked"},
       "errorContract": {"type":"qs-json-stderr"},
@@ -89,6 +89,7 @@
     ],
     "consumed": [
       {"ref":"user/thermal.mesh","path":"Result/gds2geo/thermal_msh/model_thermal.msh","accept":{"extensions":[".msh"]}},
+      {"ref":"gds2geo/mapping.thermal","path":"Result/gds2geo/thermal_geo/model_thermal_mapping.json","accept":{"schemaVersion":{"min":2,"max":2}}},
       {"ref":"user/thermal.materials","path":"mdbms/materials.json","accept":{"schemaVersion":{"min":2,"max":2}}},
       {"ref":"thermal/source.def","path":"Model/source_thermal.json","maintainedBy":["ui"],"accept":{"schemaVersion":{"min":3,"max":3}}},
       {"ref":"thermal/boundary.def","path":"Model/boundary_thermal.json","maintainedBy":["ui"],"accept":{"schemaVersion":{"min":2,"max":2}}},
@@ -97,14 +98,16 @@
   },
   "dependsOn": {
     "modules": [],
-    "artifacts": ["user/thermal.mesh", "user/thermal.materials", "thermal/source.def", "thermal/boundary.def", "user/thermal.simulation_settings"]
+    "artifacts": ["user/thermal.mesh", "gds2geo/mapping.thermal", "user/thermal.materials", "thermal/source.def", "thermal/boundary.def", "user/thermal.simulation_settings"]
   },
   "capabilities": {
     "dataLayout": "peec-data/v1",
     "dataLayoutRevision": "1.9",
-    "revisionId": "docs1.9-thermal-shared-materials-direct-mesh-20261120",
+    "revisionId": "docs1.9-thermal-shared-material-path-20261124",
     "breakingChanges": [
-      {"version":"2.0.1","note":"API 10: ThermalExtract emits the unanchored base network; ThermalSimulate adds boundary and heat sources to Result/thermal/apply/ThermalNetList.sp; ThermalPostProcess maps OP0 temperatures. Stage paths come from manifest CLI arguments. This docs_1.9 revision reads shared mdbms/materials.json schema 2 and the gds2geo mesh directly from Result, without netlist publishTo."}
+      {"version":"2.0.1","note":"API 10: ThermalExtract emits the unanchored base network; ThermalSimulate adds boundary and heat sources to Result/thermal/apply/ThermalNetList.sp; ThermalPostProcess maps OP0 temperatures. Stage paths come from manifest CLI arguments. This docs_1.9 revision reads shared mdbms/materials.json schema 2 and the gds2geo mesh directly from Result, without netlist publishTo."},
+      {"version":"2.0.2","note":"API 11: Thermal mapping is required from Result/gds2geo/thermal_geo/model_thermal_mapping.json. Volume material IDs and thin-film material IDs/thicknesses come from mapping schema 2. Extract, apply and post bind to the same mapping SHA256; thinfilm_thermal.json is no longer consumed."},
+      {"version":"2.0.3","note":"API 11: Explicit absolute --materials paths may point to a shared library outside dataRoot. Thermal volume and film material IDs are bound by mapping schema 2; an MSH without Physical material tags is accepted."}
     ]
   }
 }

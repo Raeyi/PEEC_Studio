@@ -1,40 +1,40 @@
 {
   "schemaVersion": 1,
   "moduleId": "thermal",
-  "version": "2.0.1",
-  "apiVersion": 10,
-  "revisionId": "docs1.9-thermal-shared-materials-direct-mesh-20261120",
-  "releaseBatch": "2026-11-20",
+  "version": "2.0.3",
+  "apiVersion": 11,
+  "revisionId": "docs1.9-thermal-shared-material-path-20261124",
+  "releaseBatch": "2026-11-24",
   "files": [
     {
       "path": "ThermalExtract.exe",
-      "sha256": "ed66c0cfe38fd4b7b68728c95e333e1bf41bb48201d4fd5ead6835d9bae4da8c",
-      "bytes": 510464
+      "sha256": "e87492486e5bad172c8960b1da482b508f6bbf4e9aaddc363130070d5a9d9af8",
+      "bytes": 506880
     },
     {
       "path": "ThermalSimulate.exe",
-      "sha256": "d7473dee7c9ba938ee26379c732f96f5e07598e95048244dec2a037ee67d7a7f",
-      "bytes": 442880
+      "sha256": "c00a1f5379189c14f3fea2fa0728085becd7e948a05c1ebc77cc006bdac9a7e6",
+      "bytes": 446976
     },
     {
       "path": "ThermalPostProcess.exe",
-      "sha256": "9b1482f130da3fff823f292300dd99eddbc1573dcfbc22de15a71f7be0f4281c",
+      "sha256": "825af8f15099e023ffab7db0306679af9eb12e5f191902b7ca289b8cdb629e2c",
       "bytes": 483840
     },
     {
       "path": "module.manifest.json",
-      "sha256": "ee366327c54622cd80c48cf0e2368c17c58296a19c7779a2960bd7d7c075686d",
-      "bytes": 6401
+      "sha256": "f5c2656ed4451246db6982051cb52daf4eb9f27d0e79e3650effb35b8510266e",
+      "bytes": 7158
     },
     {
       "path": "README.md",
-      "sha256": "3674e765cc956c1e68248e59ac4aab33c1b7e0428248de52053085368063e215",
-      "bytes": 7816
+      "sha256": "5a696d8819c5d8a2f2e0358ca9d1c084111a0741b0f802b0c1db84e358d3cc27",
+      "bytes": 8656
     },
     {
       "path": "ERROR_CODES.md",
-      "sha256": "e8ae08afc49e2bfeda30e7ba4e998f7e53b097de5b72c8e8919a21c7ce1f9310",
-      "bytes": 1902
+      "sha256": "7f0834f00471c679fb0db6dbc061fab63b15dac0e8243d32f1e21d75c09b2657",
+      "bytes": 1933
     }
   ]
 }
