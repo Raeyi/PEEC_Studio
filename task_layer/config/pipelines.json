@@ -144,6 +144,14 @@
       "op0Import": {
         "to": "Result/thermal/alps/thermal.op0"
       }
+    },
+    "dc.extract": {
+      "module": "dc_resistance.extract",
+      "name": "直流几何 · 基础电阻网表提取"
+    },
+    "dc.solve": {
+      "module": "dc_resistance.solve",
+      "name": "直流电阻 · 内部求解"
     }
   },
   "pipelines": {
