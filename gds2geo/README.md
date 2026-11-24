@@ -1,10 +1,10 @@
-# GDS2GEO 1.4.0 平台接入
+# GDS2GEO 1.4.1 平台接入
 
-Windows x64，manifestVersion 1，apiVersion 6，数据根布局 `peec-data/v1`。供接收方原生 Qt 桌面应用或任务宿主通过进程调用。完整交付根的 `docs/CHANGELOG_1.4.0.md` 说明兼容性变化，`docs/物理模型解析_Board_Review.md` 包含六个工具的操作示例。
+Windows x64，manifestVersion 1，apiVersion 6，数据根布局 `peec-data/v1`。供接收方原生 Qt 桌面应用或任务宿主通过进程调用。完整交付根的 `docs/CHANGELOG_1.4.1.md` 说明兼容性变化，`docs/物理模型解析_Board_Review.md` 包含六个工具的操作示例。
 
 ## 安装与工作目录
 
-将本目录的五个 EXE、README、ERROR_CODES 和 manifest 一起安装。共享的 Gmsh **4.11.1** 在部署根的 `tools/gmsh/`，MDBMS 在 `backend/mdbms/`。部署时保留已有共享库及归档。新安装用 `backend/mdbms/data/materials.json` 和同级 `archive.json` 初始化，运行账户需要该数据目录的写权限。模块和工具的程序目录可只读。
+将本目录的六个 EXE（包括 qs-stage.exe）、README、ERROR_CODES 和 manifest 一起安装。共享的 Gmsh **4.11.1** 在部署根的 `tools/gmsh/`，MDBMS 在 `backend/mdbms/`。部署时保留已有共享库及归档。新安装用 `backend/mdbms/data/materials.json` 和同级 `archive.json` 初始化，运行账户需要该数据目录的写权限。模块和工具的程序目录可只读。
 
 在下面的 PowerShell 示例中，从完整交付的根目录开始。显式将这些设置加入 Qt `QProcessEnvironment`，将参数作为 `QStringList` 传入，每项文件路径占一个参数。示例在临时目录复制一份材料库，方便重复验收。
 
@@ -19,16 +19,19 @@ $work = Join-Path ([IO.Path]::GetTempPath()) ('gds2geo-1.4-' + [guid]::NewGuid()
 New-Item -ItemType Directory -Path $work | Out-Null
 Copy-Item -LiteralPath (Join-Path $install 'backend/mdbms/data') -Destination $work -Recurse
 $lib = Join-Path $work 'data/materials.json'
-& "$provider/gds2geo.exe" --gds "$install/demo/demo2/model.gds" --tech "$install/demo/demo2/model_info.csv" --target em --output-dir "$work/em_geo" --mapping-name model_em_mapping.json --materials-library $lib
+& "$provider/gds2geo.exe" --gds "$install/demo/demo10/model.gds" --tech "$install/demo/demo10/model_info.csv" --target em --output-dir "$work/em_geo" --mapping-name model_em_mapping.json --materials-library $lib
 if ($LASTEXITCODE) { throw "gds2geo exit $LASTEXITCODE" }
 & "$provider/geo2msh.exe" --target em --geo "$work/em_geo/model_em.geo" --mapping "$work/em_geo/model_em_mapping.json" --output-dir "$work/em_msh" --runtime-dir "$work/logs"
 if ($LASTEXITCODE) { throw "geo2msh exit $LASTEXITCODE" }
-& "$provider/mshcheck.exe" --input "$work/em_msh/model_em.msh" --check all --compact --output "$work/check/detection.json"
+& "$provider/qs-stage.exe" mshcheck --input "$work/em_msh/model_em.msh" --check all --compact --output "$work/check/detection.json"
 if ($LASTEXITCODE) { throw "mshcheck exit $LASTEXITCODE" }
 & "$install/backend/mdbms/mdbms.exe" query --materials-library $lib
 ```
 
 ## 九个注册阶段
+
+四个几何和网格阶段在各自 EXE 内报告 QS 错误。其余五个阶段以 `qs-stage.exe` 启动，阶段 ID 放在原参数之前。Qt 应从当前 manifest 取得完整参数列表。直接运行 GEOEDIT、MSHCHECK、MSHFIX 这三个旧程序时沿用原生文本诊断。MDBMS 按独立模块调用。
+
 
 | 阶段 | 输入 | 本阶段在 `Result/gds2geo/<阶段>/` 生成 |
 | --- | --- | --- |
@@ -40,7 +43,7 @@ if ($LASTEXITCODE) { throw "mshcheck exit $LASTEXITCODE" }
 | `mshfix_heal`（可选） | 同一源 GEO/MSH、检测报告、可执行计划 | `healed.msh`、`healing_report.json` |
 | `mshfix_verify`（可选） | 原 MSH、修复 MSH、修复报告；本模板还传入原检测和计划 | `verification.json` |
 
-Qt 宿主按所选目标和终点调度相应阶段。注册 1.4.0 时将消费方 API 窗口、路由、平台 `publishes` 和材料读取器一起更新。生成 EM/thermal 的两个阶段都需要覆盖值 `--materials-library`。先确认其路径是存在、可写、位于目标输出目录之外的 schema 2 材料库，再提交任务。在 `allowedArgs` 白名单中将此绝对路径绑定给 `{override:--materials-library}`。宿主按规范把相邻的选项和值展开为两个 argv 项。平台缺此绑定时先报告配置错误。六个运行组合为单 EM、单热、双目标，各自可到 GEO 或 MSH。两侧生成与读取必须绑定同一份全局材料库。
+Qt 宿主按所选目标和终点调度相应阶段。注册 1.4.1 时按本包 manifest 更新程序入口，API 窗口沿用 6。材料读取器需接受二维 V 类型。生成 EM/thermal 的两个阶段都需要覆盖值 `--materials-library`。先确认其路径是存在、可写、位于目标输出目录之外的 schema 2 材料库，再提交任务。在 `allowedArgs` 白名单中将此绝对路径绑定给 `{override:--materials-library}`。宿主按规范把相邻的选项和值展开为两个 argv 项。平台缺此绑定时先报告配置错误。六个运行组合为单 EM、单热、双目标，各自可到 GEO 或 MSH。两侧生成与读取必须绑定同一份全局材料库。
 
 上述必填覆盖是宿主的接入约束。`capabilities.stageInvocation.requiredOverrides` 是扩展元数据，宿主需自行实现调用前拒绝缺失覆盖、文件不存在及库目录不可写，并确保库文件和归档锁可写。仅按通用 schema 注册而跳过该预检，会在省略参数时走本地材料三件套；这一输出拥有独立材料 ID。双目标优先用 manifest 的 `nativeBothCalls`，每条 `--target both` 一次发布两侧对应结果。如按两个单目标独立调用，先预检两侧，串行使用共享库，待两侧全部通过后成组接收。后侧失败时，前一进程已经发布的结果仍存在。网格尺寸可通过 `--mesh-size` 覆盖；`--settings FILE` 指定设置时按工作目录解析，未指定时查每目标 GEO 同目录 `geo2msh_settings.json`，缺省使用自动尺寸。
 
@@ -50,7 +53,7 @@ Qt 宿主按所选目标和终点调度相应阶段。注册 1.4.0 时将消费�
 
 ## 命令行与依赖
 
-主程序均为 1.4.0，检测程序 0.26.0，修复程序 1.14.0。诊断与处理见同目录 `ERROR_CODES.md`。全部公开参数由打包程序从实际 EXE 的帮助生成并附在本文末尾。材料管理使用 `mdbms query/add/update/delete --materials-library FILE`，相对路径按进程工作目录解释。拟合为独立的 `mdbms fit --input FILE`。等效物性匹配采用便携库内未归档定义，保留跨项目 ID，库内既有归档 ID 继续占位。遇到并发锁冲突时待前一操作结束后重试。
+几何生成和网格生成程序均为 1.4.1。GEOEDIT 使用 1.4.0 的已交付补丁，检测程序 0.26.0，修复程序 1.14.0。诊断与处理见同目录 `ERROR_CODES.md`。全部公开参数由打包程序从实际 EXE 的帮助生成并附在本文末尾。材料管理使用 `mdbms query/add/update/delete --materials-library FILE`，相对路径按进程工作目录解释。拟合为独立的 `mdbms fit --input FILE`。等效物性匹配采用便携库内未归档定义，保留跨项目 ID，库内既有归档 ID 继续占位。遇到并发锁冲突时待前一操作结束后重试。
 
 例如，随附 demo3 的 ZrN 含四项常数物性。其两个目标和五面参考均应按各自 mapping 的材料 ID 查对应的登记后库。参考件使用 `demo/demo3/reference/data/materials.json`，其中该定义的热导率为 20 W/(m·K)、比热为 384 J/(kg·K)。根部的库和归档是登记前的运行种子。
 

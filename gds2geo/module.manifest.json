@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "gds2geo",
   "name": "GDS2GEO",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "apiVersion": 6,
   "cli": {
     "executables": [
@@ -10,7 +10,8 @@
       "geo2msh.exe",
       "geoedit.exe",
       "mshcheck.exe",
-      "mshfix.exe"
+      "mshfix.exe",
+      "qs-stage.exe"
     ],
     "deprecatedModes": [
       "no-argument mode using executable-relative settings/input/output",
@@ -48,7 +49,7 @@
         "6": "internal"
       },
       "errorContract": {
-        "type": "none"
+        "type": "qs-json-stderr"
       },
       "consumesInternal": [],
       "producesInternal": [
@@ -83,7 +84,7 @@
         "6": "internal"
       },
       "errorContract": {
-        "type": "none"
+        "type": "qs-json-stderr"
       },
       "consumesInternal": [],
       "producesInternal": [
@@ -117,7 +118,7 @@
         "5": "execution_or_publication"
       },
       "errorContract": {
-        "type": "none"
+        "type": "qs-json-stderr"
       },
       "consumesInternal": [
         "gds2geo/prepared.em.geo",
@@ -153,7 +154,7 @@
         "5": "execution_or_publication"
       },
       "errorContract": {
-        "type": "none"
+        "type": "qs-json-stderr"
       },
       "consumesInternal": [
         "gds2geo/prepared.thermal.geo",
@@ -165,8 +166,9 @@
     },
     {
       "id": "geoedit",
-      "executable": "geoedit.exe",
+      "executable": "qs-stage.exe",
       "argsTemplate": [
+        "geoedit",
         "--geo",
         "{dataRoot}/Model/geoedit/model.geo",
         "--mapping",
@@ -186,7 +188,7 @@
         "5": "geometry_execution_or_recoverable_publication"
       },
       "errorContract": {
-        "type": "none"
+        "type": "qs-json-stderr"
       },
       "consumesInternal": [],
       "producesInternal": [
@@ -196,8 +198,9 @@
     },
     {
       "id": "mshcheck",
-      "executable": "mshcheck.exe",
+      "executable": "qs-stage.exe",
       "argsTemplate": [
+        "mshcheck",
         "--input",
         "{dataRoot}/Model/mshfix/input.msh",
         "--check",
@@ -215,7 +218,7 @@
         "4": "output"
       },
       "errorContract": {
-        "type": "none"
+        "type": "qs-json-stderr"
       },
       "consumesInternal": [],
       "producesInternal": [
@@ -224,8 +227,9 @@
     },
     {
       "id": "mshfix_plan",
-      "executable": "mshfix.exe",
+      "executable": "qs-stage.exe",
       "argsTemplate": [
+        "mshfix_plan",
         "plan",
         "--geo",
         "{dataRoot}/Model/mshfix/input.geo",
@@ -251,7 +255,7 @@
         "8": "detector_invocation"
       },
       "errorContract": {
-        "type": "none"
+        "type": "qs-json-stderr"
       },
       "consumesInternal": [
         "gds2geo/msh.detection"
@@ -262,8 +266,9 @@
     },
     {
       "id": "mshfix_heal",
-      "executable": "mshfix.exe",
+      "executable": "qs-stage.exe",
       "argsTemplate": [
+        "mshfix_heal",
         "heal",
         "--geo",
         "{dataRoot}/Model/mshfix/input.geo",
@@ -293,7 +298,7 @@
         "8": "detector_invocation"
       },
       "errorContract": {
-        "type": "none"
+        "type": "qs-json-stderr"
       },
       "consumesInternal": [
         "gds2geo/msh.detection",
@@ -306,8 +311,9 @@
     },
     {
       "id": "mshfix_verify",
-      "executable": "mshfix.exe",
+      "executable": "qs-stage.exe",
       "argsTemplate": [
+        "mshfix_verify",
         "verify",
         "--source-msh",
         "{dataRoot}/Model/mshfix/input.msh",
@@ -337,7 +343,7 @@
         "8": "detector_invocation"
       },
       "errorContract": {
-        "type": "none"
+        "type": "qs-json-stderr"
       },
       "consumesInternal": [
         "gds2geo/msh.detection",
@@ -513,7 +519,7 @@
   "capabilities": {
     "dataLayout": "peec-data/v1",
     "externalCasePackage": "gds2geo_cases_20261119.zip",
-    "deliveryBatch": "GDS2GEO-1.4.0-20261119",
+    "deliveryBatch": "GDS2GEO-1.4.1-20261124",
     "validationDelivery": "validation/summary.json",
     "breakingChanges": [
       {
@@ -634,13 +640,14 @@
       "geoedit.exe",
       "mshcheck.exe",
       "mshfix.exe",
+      "qs-stage.exe",
       "module.manifest.json",
       "README.md",
       "ERROR_CODES.md"
     ],
     "componentVersions": {
-      "gds2geo": "1.4.0",
-      "geo2msh": "1.4.0",
+      "gds2geo": "1.4.1",
+      "geo2msh": "1.4.1",
       "geoedit": "1.4.0",
       "mshcheck": "0.26.0",
       "mshfix": "1.14.0",
@@ -728,7 +735,7 @@
           "6": "internal"
         },
         "errorContract": {
-          "type": "none"
+          "type": "qs-json-stderr"
         }
       },
       {
@@ -767,7 +774,7 @@
           "5": "execution_or_publication"
         },
         "errorContract": {
-          "type": "none"
+          "type": "qs-json-stderr"
         }
       }
     ],
