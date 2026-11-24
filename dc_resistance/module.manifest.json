@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "dc_resistance",
   "name": "直流表面 RWG 基础电阻提取与求解",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "apiVersion": 14,
   "minApiVersion": 1,
   "cli": {
@@ -255,7 +255,7 @@
   "capabilities": {
     "dataLayout": "peec-data/v1",
     "dataLayoutRevision": "1.9",
-    "revisionId": "docs1.9-dc-gds-em-mesh-20261123",
+    "revisionId": "docs1.9-dc-shared-material-path-filter-20261124",
     "breakingChanges": [
       {
         "version": "2.0.1",
@@ -268,6 +268,10 @@
       {
         "version": "2.0.2",
         "note": "API 14: DC extract and solve consume the gds2geo EM mesh directly from Result/gds2geo/em_msh/model_em.msh. The former Model/model_dc.msh placement is superseded. Element parsing accepts Gmsh Point1, Line2, Tri3 and Tet4 records split across lines; the MSH must provide $GDS2GEOUnits dim for length conversion. Thermal mesh path is unchanged."
+      },
+      {
+        "version": "2.0.3",
+        "note": "API 14: Explicit absolute --materials paths may point outside dataRoot. DC conductivity model/unit/value validation applies only to material IDs referenced by conductive surfaces used by the current EM mesh; unrelated shared-library entries are ignored."
       }
     ]
   }

@@ -1,4 +1,4 @@
-# dc_resistance 2.0.2 / API 14
+# dc_resistance 2.0.3 / API 14
 
 基础直流表面 RWG/PEEC 电阻模块，两个 EXE。纯 DC 独立运行依次执行 extract、solve；只使用材料库标称电导率，不消费温度和传感器公式。
 
@@ -6,6 +6,8 @@
 | --- | --- | --- |
 | `DCGeometryExtract.exe` | `Result/gds2geo/em_msh/model_em.msh`、`mdbms/materials.json`、`Result/gds2geo/em_geo/model_em_mapping.json` | `Result/dc_resistance/DCGeometryExtract/DC_Base.sp`、`geometry.dcbin`、`RWGGeometryCoefficients.csv`、`RWGB2N.csv`、`geometry_report.json`、`stage_receipt.json` |
 | `DCResistanceSolve.exe` | 几何缓存、`Model/source_dc.json`、`Setting/set_dc.json` | `Result/dc_resistance/DCResistanceSolve/RWGPortTriangles.csv`、`RWG_LocalResistance.csv`、`RWG_GlobalResistance.mtx`、`RWG_BranchCurrents.csv`、`RWG_TriangleVoltages.csv`、`RWG_TrianglePower.csv`、`solve_report.json`、`stage_receipt.json` |
+
+`--materials` 可显式传入工程 `dataRoot` 外的共享库绝对路径；相对路径仍须位于当前工程内。DC 仅检查当前 EM 网格中导电面实际引用的材料 ID：这些材料须有单位 `S/m`、常数且为正的电导率。共享库中未引用的多项式材料、零电导率介质及其他材料不会使提取失败。
 
 ## UI 交互与文件归属
 

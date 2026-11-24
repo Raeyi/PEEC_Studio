@@ -1,36 +1,36 @@
 {
   "schemaVersion": 1,
   "moduleId": "dc_resistance",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "apiVersion": 14,
-  "revisionId": "docs1.9-dc-gds-em-mesh-20261123",
-  "releaseBatch": "2026-11-23",
+  "revisionId": "docs1.9-dc-shared-material-path-filter-20261124",
+  "releaseBatch": "2026-11-24",
   "files": [
     {
       "path": "DCGeometryExtract.exe",
-      "sha256": "02ca232b08095592b64c766e81bafb04135a362607fb654fbb99c6643eeb2102",
-      "bytes": 438272
+      "sha256": "175bd0ccabdbaa421585a0b5032585c73942a953bb526370c308bc6f479d609e",
+      "bytes": 440320
     },
     {
       "path": "DCResistanceSolve.exe",
-      "sha256": "15a1468cbe8db813165d984ca6fb0f3aa17e754ae77e30bf7bbddb2305a02528",
-      "bytes": 74702336
+      "sha256": "9cfc99f89724dcdedaaa1cf78b4649b59a1f96a2ec2751b752a4a1439dc20e3e",
+      "bytes": 74702848
     },
     {
       "path": "ERROR_CODES.md",
-      "sha256": "51ef2ffa575ac030f4533e9b399c66ecd2e78ac349c911783024ca7c1fa58bef",
+      "sha256": "a95540241f47ded81b4a48486fef8ec8d082903a4221a7a0d529a8525bb81ed1",
       "bytes": 561
     },
     {
       "path": "module.manifest.json",
-      "sha256": "34e01041c87f5aee3231870ba38dbf444389cc8f44bfa3d986fb0793eea34618",
-      "bytes": 7789,
-      "platformOverride": "2026-11-24 平台侧覆写：consumed ref user/dc.mesh→gds2geo/mesh.em + user/dc.materials→mdbms/materials.json（设计 B，vendor 2.0.2 漏改三处 ref）；vendor 下一版重发时改回原版"
+      "sha256": "4fb2be756ce57c032286e0d231f90bd90e730a0cd2f0863f64514c5d81ba192e",
+      "bytes": 8126,
+      "platformOverride": "平台侧覆写 manifest 三处 ref（设计 B）：extract/solve --mesh user/dc.mesh→gds2geo/mesh.em、extract --materials user/dc.materials→mdbms/materials.json；vendor 2.0.3 修复路径校验+未引用材料校验+新增 --mapping，但 ref 仍指 user 件，平台侧覆写保留"
     },
     {
       "path": "README.md",
-      "sha256": "eb166dee7a372fda8fe3e9b55540c5c3885f6736eb1e4a319d0a4d50cfd59038",
-      "bytes": 5333
+      "sha256": "454f7c2182ce22557cb94506346a85231844c47b3c07e34d9fe8bd95b66cdd78",
+      "bytes": 5685
     }
   ]
 }

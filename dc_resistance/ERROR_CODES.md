@@ -1,4 +1,4 @@
-# dc_resistance 2.0.2 / API 14 错误码
+# dc_resistance 2.0.3 / API 14 错误码
 
 失败时 stderr 输出 QS JSON：`code`、`severity`、`message_dev`、`message_user_zh`、`user_action`、`module`、`trace_id`、`file_refs`、`recoverable`。
 
