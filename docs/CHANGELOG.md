@@ -8,6 +8,40 @@
 
 ---
 
+## v2.6.0 — PEEC_Studio_20261127_v2.6.0（docs_1.9 契约全模块收口 + 三模块升级定版）
+
+- **定版**：2026-11-27。UI 测试通过（2026-11-27 确认），从 v2.6.0_rc 候选版定版。
+- **上一版**：PEEC_Studio_20261117_v2.5.2（定版正式版，49 条目）。
+- **基线**：feature/thermo-electro-coupled-pipeline-20261117 分支。
+- **包规模**：61 条目（vs v2.6.0_rc 60 条目 +1 件：gds2geo 1.4.1 新增 `qs-stage.exe` 错误适配程序）。
+
+### 大改动
+
+1. **dc_resistance 2.0.1 → 2.0.3**（apiVersion 14，vendor 2026-11-24 交付）
+   - 两阶段 errorContract none→qs-json-stderr（conforming）；新增 `--mapping` 参数（extract 吃 gds2geo/mapping.em）；路径校验修复（`--materials` 支持工程外绝对路径，UI 交付问题 #3）；未引用材料校验修复（仅检查模型实际引用的材料，UI 交付问题 #4）；DCResistanceSolve.exe 74,702,848 B（新增）。平台侧覆写保留（vendor ref 仍指 user 件，改 7 处 ref）。
+2. **thermal 2.0.1 → 2.0.3**（apiVersion 10→11，vendor 2026-11-24 交付）
+   - 三阶段 errorContract none→qs-json-stderr（conforming）；新增 `--mapping` 参数（吃 gds2geo/mapping.thermal，方案 A：thermal 读 mapping 的 materialId，不要求 MSH 内嵌 Physical 标签——UI 交付问题 #2 修复）；路径校验修复（`--materials` 支持工程外绝对路径，UI 交付问题 #1）。
+3. **gds2geo 1.4.0 → 1.4.1**（apiVersion 6，vendor 2026-11-24 交付）
+   - TSV 表面表示+叠层分组 bug 修复（UI 联调发现的 TSV bug）；九阶段 errorContract none→qs-json-stderr（conforming）；5 旧工具阶段 executable 改 `qs-stage.exe` 错误适配程序；新增 `qs-stage.exe`（3,327,268 B）。升级注意：已有工程先重跑 `em_geo` 再跑 `em_msh`。
+4. **pipelines.json**：顶层 stages 补 dc.extract + dc.solve 阶段注册（dc_basic 引用但 stages 库缺项，任务层启动 -32004——UI 交付问题 #5 平台侧修复）。
+
+### 小改动
+
+1. **docs 同步**：DATA_LAYOUT v1.8 修订 2（dc 2.0.2 设计 B）；MODULE_INTEGRATION_CHECKLIST.md 新增（A–M 13 段 52 检测点）；ERROR_CODE_SPEC.md QS-TE-*→QS-DC-* 修正；README.md REPACK 日志清单 + docs 包 7→8 条目。
+
+### 验证
+
+- UI 测试通过（2026-11-27 用户确认）：thermal_basic 全链回归（extract→apply→post）✅；dc_basic 全链回归（extract→solve，sourceCurrentA ≈0.0276237708843 A）✅；两个 .sp 归属验证 ✅；既有链路（peec_basic / gds_full）✅；mdbms 共享材料库 ✅；路径校验 + 未引用材料校验 ✅。
+- vendor 算例验证：dc 2.0.3 extract→solve 全链 exit 0；thermal 2.0.3 extract→apply→post 全链 exit 0。
+- 未决（自 v2.5.2 承继）：ALPS 模式② remote 端到端；厦大可视化展示接入；热到电独立集成；templates-into-module-packages（用户搁置）。
+
+### 发版记录
+
+- 2026-11-27：主包 PEEC_Studio_20261127_v2.6.0.zip（123,013,613 B，sha256 f7c1a2d6…7b4，61 条目）+ wrapper PEEC_Studio_v2.6.0_delivery_20261127.zip（123,013,613 B，5 条目）；docs_1.9.zip 沿用（72,662 B，8 条目，sha256 0228e151…4d0）。
+- v2.6.0_rc 开发验证包自本版显式作废。
+
+---
+
 ## v2.5.2 — PEEC_Studio_20261117_v2.5.2（hotfix 合入主线 + 按需 stage 输入浅检修复）
 
 - **定版**：2026-11-17。hotfix 分支 hotfix/gds2geo-geoedit-20261116（v2.5.1_hotfix）经 UI 侧验证（2026-11-17 用户确认）与合入轮回归全绿后，整体 fast-forward 合入 main。
